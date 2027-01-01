@@ -1,10 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:upsi_campus_navigation/features/auth/account_service.dart';
 import 'package:upsi_campus_navigation/features/auth/forgot_password_page.dart';
 import 'package:upsi_campus_navigation/features/auth/password_page.dart';
 
 class _Account extends AccountService {
+  String userId = 'student';
+
+  @override
+  User? get user => signedOut
+      ? null
+      : User(
+          id: userId,
+          appMetadata: const {},
+          userMetadata: const {},
+          aud: 'authenticated',
+          createdAt: '2027-01-01T00:00:00Z',
+        );
+
   String? requestedEmail;
   String? recoveredUser;
   String? currentPassword;
@@ -38,6 +52,28 @@ class _Account extends AccountService {
 }
 
 void main() {
+  testWidgets('Cancelling recovery preserves a different active session', (
+    tester,
+  ) async {
+    final account = _Account()..userId = 'other-account';
+    var finished = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PasswordPage(
+          account: account,
+          recoveryUserId: 'student',
+          onRecoveryFinished: () => finished = true,
+        ),
+      ),
+    );
+    final cancel = find.text('Cancel and return to log in');
+    await tester.ensureVisible(cancel);
+    await tester.tap(cancel);
+    await tester.pumpAndSettle();
+    expect(finished, isTrue);
+    expect(account.signedOut, isFalse);
+  });
+
   Finder field(String label) => find.widgetWithText(TextFormField, label);
 
   Future<void> press(WidgetTester tester, String label) async {

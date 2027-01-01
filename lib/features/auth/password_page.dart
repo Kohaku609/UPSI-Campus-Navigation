@@ -29,6 +29,7 @@ class _PasswordPageState extends State<PasswordPage> {
   final _current = TextEditingController();
   final _password = TextEditingController();
   final _confirmation = TextEditingController();
+  late final String? _originalUserId;
   bool _busy = false;
   bool _hide = true;
   bool _updated = false;
@@ -45,7 +46,9 @@ class _PasswordPageState extends State<PasswordPage> {
   }
 
   Future<void> _leaveRecovery() async {
-    await widget.account.signOut();
+    if (widget.account.user?.id == widget.recoveryUserId) {
+      await widget.account.signOut();
+    }
     if (mounted) widget.onRecoveryFinished!();
   }
 
@@ -68,6 +71,13 @@ class _PasswordPageState extends State<PasswordPage> {
 
   Future<void> _submit() async {
     if (_busy || !_form.currentState!.validate()) return;
+    if (!_recovery && widget.account.user?.id != _originalUserId) {
+      setState(
+        () => _error =
+            'Your account session changed. Reopen this page to try again.',
+      );
+      return;
+    }
     FocusScope.of(context).unfocus();
     setState(() {
       _busy = true;
@@ -124,6 +134,12 @@ class _PasswordPageState extends State<PasswordPage> {
         ),
       ),
     );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _originalUserId = widget.account.user?.id;
   }
 
   @override
