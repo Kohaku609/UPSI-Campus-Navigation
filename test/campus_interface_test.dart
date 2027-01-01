@@ -75,7 +75,8 @@ void main() {
         tester.widget<CampusLandscape>(find.byType(CampusLandscape)).campus,
         campus,
       );
-      await press(tester, find.text('Explore campus'));
+      await press(tester, find.text('Log in / Register'));
+      await press(tester, find.text('Continue as guest'));
       expect(tester.widget<HomeHeader>(find.byType(HomeHeader)).campus, campus);
       expect(
         tester.widget<CampusLandscape>(find.byType(CampusLandscape)).campus,
@@ -112,7 +113,8 @@ void main() {
     ) async {
       await start(tester, size, scale: 1.5);
       await press(tester, find.byKey(const ValueKey(Campus.ksas)));
-      await press(tester, find.text('Explore campus'));
+      await press(tester, find.text('Log in / Register'));
+      await press(tester, find.text('Continue as guest'));
       expect(find.text(Campus.ksas.title), findsOneWidget);
       await press(tester, find.text('College'));
       expect(find.widgetWithText(ChoiceChip, 'College'), findsOneWidget);

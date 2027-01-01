@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:upsi_campus_navigation/app.dart';
 import 'package:upsi_campus_navigation/core/app_theme.dart';
 import 'package:upsi_campus_navigation/features/auth/account_page.dart';
 import 'package:upsi_campus_navigation/features/auth/account_service.dart';
+import 'package:upsi_campus_navigation/features/home/home_page.dart';
 
 // Simulated responses from the account service; no real user or network.
 class _TestAccount extends AccountService {
@@ -41,6 +43,30 @@ class _TestAccount extends AccountService {
 }
 
 void main() {
+  testWidgets('Logout clears campus access and opens login', (tester) async {
+    final account = _TestAccount();
+    await account.signIn('student@example.com', 'valid-password');
+    await tester.pumpWidget(CampusApp(account: account));
+    await tester.pumpAndSettle();
+    Future<void> press(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    await press(find.text('Your account'));
+    await press(find.text('Continue to campus'));
+    expect(find.byType(HomePage), findsOneWidget);
+    await press(find.byTooltip('Account'));
+    await press(find.text('Log out'));
+    expect(account.user, isNull);
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.byType(HomePage, skipOffstage: false), findsNothing);
+    await press(find.text('Continue as guest'));
+    expect(find.byType(HomePage), findsOneWidget);
+  });
+
   testWidgets('Register validates confirmation, then sign in and log out', (
     tester,
   ) async {

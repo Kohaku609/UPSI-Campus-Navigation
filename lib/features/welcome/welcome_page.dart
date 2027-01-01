@@ -12,16 +12,33 @@ import '../auth/account_service.dart';
 import '../home/widgets/campus_selector.dart';
 import '../map/campus_map.dart';
 
-/// Rajah 3.3. The default campus opens in one tap without requesting GPS.
+/// Rajah 3.3. Choose a campus before opening the account page.
 class WelcomePage extends StatefulWidget {
-  const WelcomePage({super.key, this.account = const AccountService()});
+  const WelcomePage({
+    super.key,
+    this.account = const AccountService(),
+    this.initialCampus = Campus.ksajs,
+    this.openLogin = false,
+  });
   final AccountService account;
+  final Campus initialCampus;
+  final bool openLogin;
   @override
   State<WelcomePage> createState() => _WelcomePageState();
 }
 
 class _WelcomePageState extends State<WelcomePage> {
-  Campus _campus = Campus.ksajs;
+  late Campus _campus = widget.initialCampus;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.openLogin) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _openAccount();
+      });
+    }
+  }
 
   void _explore() {
     final map = CampusMap(campus: _campus);
@@ -40,6 +57,8 @@ class _WelcomePageState extends State<WelcomePage> {
     if (!mounted) return;
     if (signedIn == true) {
       _explore();
+    } else if (signedIn == false) {
+      await _openAccount();
     } else {
       setState(() {});
     }
@@ -211,30 +230,22 @@ class _WelcomePageState extends State<WelcomePage> {
                 ),
                 SizedBox(height: compact ? 14 : 26),
                 FilledButton(
-                  onPressed: _explore,
+                  onPressed: _openAccount,
                   style: FilledButton.styleFrom(minimumSize: const Size(0, 56)),
-                  child: const Row(
+                  child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Flexible(
                         child: Text(
-                          'Explore campus',
+                          widget.account.user == null
+                              ? 'Log in / Register'
+                              : 'Your account',
                           textAlign: TextAlign.center,
                         ),
                       ),
-                      SizedBox(width: 12),
-                      Icon(LucideIcons.arrowRight, size: 20),
+                      const SizedBox(width: 12),
+                      const Icon(LucideIcons.arrowRight, size: 20),
                     ],
-                  ),
-                ),
-                const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  onPressed: _openAccount,
-                  icon: const Icon(Icons.person_outline_rounded),
-                  label: Text(
-                    widget.account.user == null
-                        ? 'Log in / Register'
-                        : 'Your account',
                   ),
                 ),
               ],

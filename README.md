@@ -1,10 +1,10 @@
 # UPSI Campus Navigation
 
-Aplikasi Flutter untuk Android ini merangkumi enam paparan dalam Rajah 3.3 dan Rajah 3.4, bahagian 3.4.4 laporan FYP. Pada skrin pembukaan, pilih **KSAJS · Lama** atau **KSAS · Baru**, kemudian tekan **Explore campus**. KSAJS ialah pilihan asal setiap kali aplikasi bermula. Pada Home, pilih kampus lain untuk menukar direktori, peta dan carian.
+Aplikasi Flutter untuk Android ini merangkumi enam paparan dalam Rajah 3.3 dan Rajah 3.4, bahagian 3.4.4 laporan FYP. Pada skrin pembukaan, pilih **KSAJS · Lama** atau **KSAS · Baru**, kemudian tekan **Log in / Register** untuk masuk atau memilih **Continue as guest**. KSAJS ialah pilihan asal setiap kali aplikasi bermula. Pada Home, pilih kampus lain untuk menukar direktori, peta dan carian.
 
-## Feedback, Report dan admin versi 0.5.1
+## Feedback, Report dan admin versi 0.5.2
 
-Pada Home, pilih **Feedback & reports**. Pilih Feedback untuk cadangan umum atau Report untuk masalah bangunan, GPS dan laluan. Tetamu dan pengguna berdaftar boleh menghantar mesej. E-mel akaun pengguna berdaftar dapat dilihat oleh admin. Tetamu menghantar secara anonim.
+Pada Home, pilih **Feedback & reports**. Pilih Feedback untuk cadangan umum atau Report untuk masalah bangunan, GPS dan laluan. Tetamu dan pengguna biasa berdaftar boleh menghantar mesej. E-mel akaun pengguna berdaftar dapat dilihat oleh admin. Tetamu menghantar secara anonim. Akaun admin hanya menyemak mesej melalui dashboard admin.
 
 Admin masuk melalui Account dengan akaun yang diberikan keahlian pentadbir dalam `upsi_private.admin_users`. Admin Dashboard memaparkan mesej terkini, penapis Feedback/Report dan status New, In review atau Resolved. Penentuan role menggunakan RPC `is_admin()` dan polisi Row Level Security. Pengguna biasa tidak mempunyai akses membaca mesej orang lain atau menukar status. Skema tersedia dalam migrasi `20270102000002_feedback_admin.sql`. Akaun dan kata laluan admin diurus melalui Supabase Auth.
 
@@ -28,7 +28,7 @@ Skema dan seed 153 lokasi ada di `supabase/migrations/`. Jalankan skema dahulu, 
 
 ## Akaun pengguna versi 0.4.9
 
-Pilih **Log in / Register** pada Welcome atau ikon **Account** pada Home. Pengguna boleh mendaftar melalui e-mel dan kata laluan, mengesahkan e-mel apabila diperlukan, masuk dan keluar daripada akaun. **Explore campus** masih tersedia untuk tetamu.
+Pilih **Log in / Register** pada Welcome atau ikon **Account** pada Home. Pengguna boleh mendaftar melalui e-mel dan kata laluan, mengesahkan e-mel apabila diperlukan, masuk dan keluar daripada akaun. Tetamu memilih **Continue as guest** pada halaman log masuk. Log keluar membuka semula halaman log masuk dan mengosongkan sejarah navigasi. Akaun admin boleh menyemak Feedback dan Report melalui dashboard admin.
 
 Integrasi Supabase Auth disediakan tetapi memerlukan projek Supabase. Salin `supabase.example.json` ke `supabase.local.json`, isi URL projek dan publishable key daripada panel Connect Supabase, kemudian jalankan:
 
@@ -232,7 +232,7 @@ Mulakan pembentangan kod dengan [home_page.dart](lib/features/home/home_page.dar
 | Bahagian | Fail | Perkara yang boleh ditunjukkan |
 | --- | --- | --- |
 | Permulaan | [main.dart](lib/main.dart) dan [app.dart](lib/app.dart) | Menggunakan tema aplikasi dan membuka skrin pembukaan |
-| Skrin pembukaan | [welcome_page.dart](lib/features/welcome/welcome_page.dart) | Pilihan kampus dan butang Explore campus |
+| Skrin pembukaan | [welcome_page.dart](lib/features/welcome/welcome_page.dart) | Pilihan kampus dan butang Log in / Register |
 | Pengepala | [home_header.dart](lib/features/home/widgets/home_header.dart) | Ucapan mengikut jam peranti, tajuk, ikon pin dan bar carian |
 | Tindakan pantas | [quick_actions.dart](lib/features/home/widgets/quick_actions.dart) | Empat kad tindakan dan susunan untuk skrin kecil |
 | Lokasi popular | [popular_locations.dart](lib/features/home/widgets/popular_locations.dart) | Kategori, See all dan pintasan Block di KSAJS atau College di KSAS |

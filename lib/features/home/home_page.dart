@@ -13,6 +13,7 @@ import '../map/campus_map.dart';
 import '../nearby/location_service.dart';
 import '../nearby/nearby_sheet.dart';
 import '../search/search_sheet.dart';
+import '../welcome/welcome_page.dart';
 import 'widgets/campus_selector.dart';
 import 'widgets/home_header.dart';
 import 'widgets/home_navigation.dart';
@@ -40,6 +41,7 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   final _scroll = ScrollController();
   late Campus _campus = widget.map.campus;
+  late Future<bool> _canSubmitFeedback = _checkFeedbackAccess();
   CampusMap get _map => _campus == widget.map.campus
       ? widget.map
       : CampusMap(campus: _campus, location: widget.map.location);
@@ -56,9 +58,32 @@ class _HomePageState extends State<HomePage> {
 
   void _openMap() => _map.open(context);
   void _help() => showHelpSheet(context);
-  void _account() => Navigator.of(context).push<bool>(
-    MaterialPageRoute(builder: (_) => AccountPage(account: widget.account)),
-  );
+  Future<bool> _checkFeedbackAccess() async {
+    if (widget.account.user == null) return true;
+    return !await widget.account.isAdmin();
+  }
+
+  Future<void> _account() async {
+    final result = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => AccountPage(account: widget.account)),
+    );
+    if (!mounted) return;
+    if (result == false) {
+      Navigator.of(context).pushAndRemoveUntil<void>(
+        MaterialPageRoute(
+          builder: (_) => WelcomePage(
+            account: widget.account,
+            initialCampus: _campus,
+            openLogin: true,
+          ),
+        ),
+        (_) => false,
+      );
+    } else {
+      setState(() => _canSubmitFeedback = _checkFeedbackAccess());
+    }
+  }
+
   void _nearby() => showNearbySheet(context, widget.location, _map);
   void _feedback() => Navigator.of(context).push<void>(
     MaterialPageRoute(
@@ -126,29 +151,43 @@ class _HomePageState extends State<HomePage> {
                             onHelp: _help,
                           ),
                           const SizedBox(height: 14),
-                          Material(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(16),
-                            child: ListTile(
-                              shape: RoundedRectangleBorder(
+                          FutureBuilder<bool>(
+                            future: _canSubmitFeedback,
+                            builder: (context, access) {
+                              if (access.connectionState !=
+                                      ConnectionState.done ||
+                                  access.data != true) {
+                                return const SizedBox.shrink();
+                              }
+                              return Material(
+                                color: Colors.white,
                                 borderRadius: BorderRadius.circular(16),
-                                side: const BorderSide(color: AppTheme.border),
-                              ),
-                              leading: const Icon(
-                                Icons.rate_review_outlined,
-                                color: AppTheme.blue,
-                              ),
-                              title: const Text(
-                                'Feedback & reports',
-                                style: AppTheme.heading,
-                              ),
-                              subtitle: const Text(
-                                'Send suggestions or report a problem',
-                                style: AppTheme.supporting,
-                              ),
-                              trailing: const Icon(Icons.chevron_right_rounded),
-                              onTap: _feedback,
-                            ),
+                                child: ListTile(
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                    side: const BorderSide(
+                                      color: AppTheme.border,
+                                    ),
+                                  ),
+                                  leading: const Icon(
+                                    Icons.rate_review_outlined,
+                                    color: AppTheme.blue,
+                                  ),
+                                  title: const Text(
+                                    'Feedback & reports',
+                                    style: AppTheme.heading,
+                                  ),
+                                  subtitle: const Text(
+                                    'Send suggestions or report a problem',
+                                    style: AppTheme.supporting,
+                                  ),
+                                  trailing: const Icon(
+                                    Icons.chevron_right_rounded,
+                                  ),
+                                  onTap: _feedback,
+                                ),
+                              );
+                            },
                           ),
                           const SizedBox(height: 6),
                           PopularLocations(

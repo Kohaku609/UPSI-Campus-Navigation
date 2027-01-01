@@ -65,6 +65,9 @@ class FeedbackService {
     required String message,
     String? locationName,
   }) async {
+    if (await account.isAdmin()) {
+      throw StateError('Admin accounts cannot submit feedback');
+    }
     await account.client!.from('feedback_submissions').insert({
       'kind': kind.name,
       'campus': campus.name,

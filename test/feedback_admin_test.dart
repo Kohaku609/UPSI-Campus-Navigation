@@ -7,6 +7,7 @@ import 'package:upsi_campus_navigation/features/auth/account_service.dart';
 import 'package:upsi_campus_navigation/features/feedback/feedback_page.dart';
 import 'package:upsi_campus_navigation/features/feedback/feedback_service.dart';
 import 'package:upsi_campus_navigation/features/admin/admin_inbox_page.dart';
+import 'package:upsi_campus_navigation/features/home/home_page.dart';
 
 class _AdminAccount extends AccountService {
   @override
@@ -82,6 +83,28 @@ class _Feedback extends FeedbackService {
 }
 
 void main() {
+  testWidgets('Admin campus homepage hides feedback submission', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: HomePage(account: _AdminAccount()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Feedback & reports'), findsNothing);
+    await expectLater(
+      FeedbackService(_AdminAccount()).submit(
+        kind: FeedbackKind.feedback,
+        campus: Campus.ksas,
+        subject: 'Suggestion',
+        message: 'Admin submission',
+      ),
+      throwsStateError,
+    );
+  });
+
   Future<void> press(WidgetTester tester, Finder finder) async {
     await tester.ensureVisible(finder);
     await tester.pumpAndSettle();

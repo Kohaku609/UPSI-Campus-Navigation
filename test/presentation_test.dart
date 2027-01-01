@@ -59,8 +59,10 @@ void main() {
   ) async {
     phone(tester, size: const Size(320, 568));
     await tester.pumpWidget(const CampusApp());
-    expect(find.text('Explore campus'), findsOneWidget);
-    await press(tester, 'Explore campus');
+    expect(find.text('Explore campus'), findsNothing);
+    expect(find.text('Continue as guest'), findsNothing);
+    await press(tester, 'Log in / Register');
+    await press(tester, 'Continue as guest');
     expect(find.byType(HomePage), findsOneWidget);
     expect(
       Navigator.of(tester.element(find.byType(HomePage))).canPop(),
