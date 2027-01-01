@@ -7,12 +7,15 @@ import '../../core/meta_footer.dart';
 import '../../core/campus.dart';
 import '../../core/campus_landscape.dart';
 import '../home/home_page.dart';
+import '../auth/account_page.dart';
+import '../auth/account_service.dart';
 import '../home/widgets/campus_selector.dart';
 import '../map/campus_map.dart';
 
 /// Rajah 3.3. The default campus opens in one tap without requesting GPS.
 class WelcomePage extends StatefulWidget {
-  const WelcomePage({super.key});
+  const WelcomePage({super.key, this.account = const AccountService()});
+  final AccountService account;
   @override
   State<WelcomePage> createState() => _WelcomePageState();
 }
@@ -24,10 +27,22 @@ class _WelcomePageState extends State<WelcomePage> {
     final map = CampusMap(campus: _campus);
     Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(
-        builder: (_) => HomePage(map: map),
+        builder: (_) => HomePage(map: map, account: widget.account),
         settings: const RouteSettings(name: '/home'),
       ),
     );
+  }
+
+  Future<void> _openAccount() async {
+    final signedIn = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => AccountPage(account: widget.account)),
+    );
+    if (!mounted) return;
+    if (signedIn == true) {
+      _explore();
+    } else {
+      setState(() {});
+    }
   }
 
   @override
@@ -210,6 +225,16 @@ class _WelcomePageState extends State<WelcomePage> {
                       SizedBox(width: 12),
                       Icon(LucideIcons.arrowRight, size: 20),
                     ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: _openAccount,
+                  icon: const Icon(Icons.person_outline_rounded),
+                  label: Text(
+                    widget.account.user == null
+                        ? 'Log in / Register'
+                        : 'Your account',
                   ),
                 ),
               ],

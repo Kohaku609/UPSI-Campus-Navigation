@@ -17,11 +17,13 @@ class HomeHeader extends StatelessWidget {
     required this.campus,
     required this.onSearch,
     required this.onMap,
+    this.onAccount,
   });
 
   final Campus campus;
   final VoidCallback onSearch;
   final VoidCallback onMap;
+  final VoidCallback? onAccount;
 
   @override
   Widget build(BuildContext context) {
@@ -95,6 +97,22 @@ class HomeHeader extends StatelessWidget {
                         ),
                         icon: const Icon(LucideIcons.mapPinned, size: 23),
                       ),
+                      if (onAccount != null) ...[
+                        const SizedBox(width: 8),
+                        IconButton.filled(
+                          tooltip: 'Account',
+                          onPressed: onAccount,
+                          style: IconButton.styleFrom(
+                            minimumSize: const Size.square(44),
+                            backgroundColor: Colors.white,
+                            foregroundColor: AppTheme.blue,
+                          ),
+                          icon: const Icon(
+                            Icons.person_outline_rounded,
+                            size: 23,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),

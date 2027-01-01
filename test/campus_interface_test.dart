@@ -36,6 +36,35 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets(
+    'Account setup screens and guest access work before Supabase configuration',
+    (tester) async {
+      await start(tester, const Size(390, 844));
+      await press(tester, find.text('Log in / Register'));
+      expect(
+        find.textContaining('Account service is not connected yet'),
+        findsOneWidget,
+      );
+      final login = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Log in'),
+      );
+      expect(login.onPressed, isNull);
+      await press(tester, find.text('New here? Register'));
+      expect(find.text('Confirm password'), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Register'))
+            .onPressed,
+        isNull,
+      );
+      await press(tester, find.text('Continue as guest'));
+      expect(find.byType(HomeHeader), findsOneWidget);
+      await press(tester, find.byTooltip('Account'));
+      expect(find.text('Welcome back'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   for (final campus in Campus.values) {
     testWidgets('Welcome, artwork and office shortcut use ${campus.code}', (
       tester,

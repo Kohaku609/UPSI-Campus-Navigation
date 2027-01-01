@@ -1,0 +1,328 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../core/app_theme.dart';
+import '../../core/meta_footer.dart';
+import 'account_service.dart';
+
+class AccountPage extends StatefulWidget {
+  const AccountPage({super.key, required this.account});
+
+  final AccountService account;
+
+  @override
+  State<AccountPage> createState() => _AccountPageState();
+}
+
+class _AccountPageState extends State<AccountPage> {
+  final _form = GlobalKey<FormState>();
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  final _confirmation = TextEditingController();
+  bool _register = false;
+  bool _busy = false;
+  bool _hidePassword = true;
+  String? _message;
+  bool _error = false;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    _confirmation.dispose();
+    super.dispose();
+  }
+
+  void _setMode(bool register) {
+    setState(() {
+      _register = register;
+      _confirmation.clear();
+      _message = null;
+      _error = false;
+      _hidePassword = true;
+    });
+  }
+
+  Future<void> _submit() async {
+    if (_busy ||
+        !widget.account.configured ||
+        !_form.currentState!.validate()) {
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _busy = true;
+      _message = null;
+      _error = false;
+    });
+    try {
+      final email = _email.text.trim();
+      if (_register) {
+        final signedIn = await widget.account.register(email, _password.text);
+        if (!mounted) return;
+        if (!signedIn) {
+          _setMode(false);
+          _message = 'Check your email to confirm your account, then log in.';
+        }
+      } else {
+        await widget.account.signIn(email, _password.text);
+      }
+      if (!mounted) return;
+      _password.clear();
+      _confirmation.clear();
+      TextInput.finishAutofillContext(shouldSave: false);
+      if (widget.account.user != null) Navigator.pop(context, true);
+    } on AuthException catch (error) {
+      if (mounted) {
+        _error = true;
+        _message = error.message;
+      }
+    } catch (_) {
+      if (mounted) {
+        _error = true;
+        _message = 'Could not connect to the account service. Try again.';
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _logout() async {
+    setState(() {
+      _busy = true;
+      _message = null;
+      _error = false;
+    });
+    try {
+      await widget.account.signOut();
+      if (mounted) {
+        Navigator.pop(context, false);
+      }
+    } catch (_) {
+      if (mounted) {
+        _error = true;
+        _message = 'Could not sign out. Check your connection and try again.';
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Account')),
+      backgroundColor: AppTheme.mist,
+      bottomNavigationBar: const SafeArea(
+        top: false,
+        child: MetaFooter(compact: true),
+      ),
+      body: SafeArea(
+        child: StreamBuilder<AuthState>(
+          stream: widget.account.changes,
+          builder: (context, snapshot) {
+            final user = widget.account.user;
+            return Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+                  children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: AppTheme.ice,
+                          borderRadius: BorderRadius.circular(22),
+                        ),
+                        child: Icon(
+                          user != null
+                              ? Icons.person_rounded
+                              : Icons.lock_outline_rounded,
+                          size: 32,
+                          color: AppTheme.blue,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Text(
+                      user != null
+                          ? 'Your account'
+                          : _register
+                          ? 'Create an account'
+                          : 'Welcome back',
+                      style: AppTheme.heading.copyWith(fontSize: 27),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      user != null
+                          ? user.email ?? 'Signed in'
+                          : 'UPSI Campus Navigation',
+                      style: AppTheme.supporting,
+                    ),
+                    const SizedBox(height: 24),
+                    if (user != null) ...[
+                      FilledButton.icon(
+                        onPressed: _busy
+                            ? null
+                            : () => Navigator.pop(context, true),
+                        icon: const Icon(Icons.map_outlined),
+                        label: const Text('Continue to campus'),
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: _busy ? null : _logout,
+                        icon: const Icon(Icons.logout_rounded),
+                        label: const Text('Log out'),
+                      ),
+                    ] else ...[
+                      if (!widget.account.configured)
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: AppTheme.ice,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Text(
+                            'Account service is not connected yet. You can explore the campus as a guest.',
+                            style: AppTheme.supporting,
+                          ),
+                        ),
+                      const SizedBox(height: 16),
+                      AutofillGroup(
+                        onDisposeAction: AutofillContextAction.cancel,
+                        child: Form(
+                          key: _form,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              TextFormField(
+                                controller: _email,
+                                enabled: widget.account.configured && !_busy,
+                                keyboardType: TextInputType.emailAddress,
+                                autofillHints: const [AutofillHints.email],
+                                autocorrect: false,
+                                decoration: const InputDecoration(
+                                  labelText: 'Email',
+                                  prefixIcon: Icon(Icons.email_outlined),
+                                ),
+                                validator: (value) {
+                                  final email = value?.trim() ?? '';
+                                  return RegExp(
+                                        r'^[^\s@]+@[^\s@]+\.[^\s@]+$',
+                                      ).hasMatch(email)
+                                      ? null
+                                      : 'Enter a valid email address';
+                                },
+                              ),
+                              const SizedBox(height: 12),
+                              TextFormField(
+                                controller: _password,
+                                enabled: widget.account.configured && !_busy,
+                                obscureText: _hidePassword,
+                                autocorrect: false,
+                                enableSuggestions: false,
+                                autofillHints: [
+                                  _register
+                                      ? AutofillHints.newPassword
+                                      : AutofillHints.password,
+                                ],
+                                decoration: InputDecoration(
+                                  labelText: 'Password',
+                                  prefixIcon: const Icon(Icons.lock_outline),
+                                  suffixIcon: IconButton(
+                                    tooltip: _hidePassword
+                                        ? 'Show password'
+                                        : 'Hide password',
+                                    onPressed: () => setState(
+                                      () => _hidePassword = !_hidePassword,
+                                    ),
+                                    icon: Icon(
+                                      _hidePassword
+                                          ? Icons.visibility_outlined
+                                          : Icons.visibility_off_outlined,
+                                    ),
+                                  ),
+                                ),
+                                validator: (value) {
+                                  if (value == null || value.isEmpty) {
+                                    return 'Enter your password';
+                                  }
+                                  if (_register && value.length < 8) {
+                                    return 'Use at least 8 characters';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              if (_register) ...[
+                                const SizedBox(height: 12),
+                                TextFormField(
+                                  controller: _confirmation,
+                                  enabled: widget.account.configured && !_busy,
+                                  obscureText: _hidePassword,
+                                  autocorrect: false,
+                                  enableSuggestions: false,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Confirm password',
+                                    prefixIcon: Icon(Icons.lock_outline),
+                                  ),
+                                  validator: (value) => value == _password.text
+                                      ? null
+                                      : 'Passwords do not match',
+                                ),
+                              ],
+                              const SizedBox(height: 20),
+                              FilledButton(
+                                onPressed: widget.account.configured && !_busy
+                                    ? _submit
+                                    : null,
+                                child: Text(_register ? 'Register' : 'Log in'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: _busy ? null : () => _setMode(!_register),
+                        child: Text(
+                          _register
+                              ? 'Already have an account? Log in'
+                              : 'New here? Register',
+                        ),
+                      ),
+                      OutlinedButton(
+                        onPressed: _busy
+                            ? null
+                            : () => Navigator.pop(context, true),
+                        child: const Text('Continue as guest'),
+                      ),
+                    ],
+                    if (_busy)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 18),
+                        child: LinearProgressIndicator(),
+                      ),
+                    if (_message != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 16),
+                        child: Text(
+                          _message!,
+                          style: AppTheme.supporting.copyWith(
+                            color: _error
+                                ? Colors.red.shade700
+                                : AppTheme.green,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}

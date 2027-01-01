@@ -2,6 +2,18 @@
 
 Aplikasi Flutter untuk Android ini merangkumi enam paparan dalam Rajah 3.3 dan Rajah 3.4, bahagian 3.4.4 laporan FYP. Pada skrin pembukaan, pilih **KSAJS · Lama** atau **KSAS · Baru**, kemudian tekan **Explore campus**. KSAJS ialah pilihan asal setiap kali aplikasi bermula. Pada Home, pilih kampus lain untuk menukar direktori, peta dan carian.
 
+## Akaun pengguna versi 0.4.9
+
+Pilih **Log in / Register** pada Welcome atau ikon **Account** pada Home. Pengguna boleh mendaftar melalui e-mel dan kata laluan, mengesahkan e-mel apabila diperlukan, masuk dan keluar daripada akaun. **Explore campus** masih tersedia untuk tetamu.
+
+Integrasi Supabase Auth disediakan tetapi memerlukan projek Supabase. Salin `supabase.example.json` ke `supabase.local.json`, isi URL projek dan publishable key daripada panel Connect Supabase, kemudian jalankan:
+
+```powershell
+flutter run --dart-define-from-file=supabase.local.json
+```
+
+Untuk APK gunakan `flutter build apk --release --dart-define-from-file=supabase.local.json`. Aktifkan Email provider di Authentication. Jika Confirm email dihidupkan, pengguna perlu mengesahkan melalui e-mel sebelum masuk. Gunakan publishable key atau legacy anon key sahaja. Fail konfigurasi tempatan dikecualikan daripada GitHub. APK tanpa konfigurasi memaparkan status akaun belum disambungkan dan menyediakan akses tetamu. [Dokumentasi Supabase Flutter](https://supabase.com/docs/guides/getting-started/quickstarts/flutter).
+
 ## Pilihan pengangkutan versi 0.4.8
 
 Dalam **Directions → Travel mode**, pilih Walking, Motorcycle, Bicycle atau Car. Automatic memilih berjalan kaki dalam kampus atau pemanduan antara kampus seperti versi terdahulu. Untuk lokasi yang disokong, Walking, Car dan Motorcycle menggunakan rangkaian jalan setempat. Bicycle dan perjalanan luar rangkaian memerlukan internet melalui OSRM (profil foot, bike atau car). Motorcycle menggunakan profil jalan kenderaan umum dan anggaran 420 m/min. Ikut sekatan motosikal dan papan tanda sebenar. Di kawasan kolej terkawal, pengguna perlu meneruskan perjalanan berjalan kaki jika dibenarkan masuk.

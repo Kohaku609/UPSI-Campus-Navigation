@@ -5,6 +5,8 @@ import '../../core/app_theme.dart';
 import '../../core/campus.dart';
 import '../../core/campus_place.dart';
 import '../help/help_sheet.dart';
+import '../auth/account_page.dart';
+import '../auth/account_service.dart';
 import '../map/campus_map.dart';
 import '../nearby/location_service.dart';
 import '../nearby/nearby_sheet.dart';
@@ -22,10 +24,12 @@ class HomePage extends StatefulWidget {
     super.key,
     this.map = const CampusMap(),
     this.location = const LocationService(),
+    this.account = const AccountService(),
   });
 
   final CampusMap map;
   final LocationService location;
+  final AccountService account;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -50,6 +54,9 @@ class _HomePageState extends State<HomePage> {
 
   void _openMap() => _map.open(context);
   void _help() => showHelpSheet(context);
+  void _account() => Navigator.of(context).push<bool>(
+    MaterialPageRoute(builder: (_) => AccountPage(account: widget.account)),
+  );
   void _nearby() => showNearbySheet(context, widget.location, _map);
 
   @override
@@ -87,6 +94,7 @@ class _HomePageState extends State<HomePage> {
                           campus: _campus,
                           onSearch: _search,
                           onMap: _openMap,
+                          onAccount: _account,
                         ),
                       ),
                     ),
