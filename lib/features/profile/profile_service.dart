@@ -5,12 +5,28 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../auth/account_service.dart';
 
+enum CampusAffiliation {
+  student('Student'),
+  lecturer('Lecturer'),
+  staff('Staff'),
+  visitor('Visitor');
+
+  const CampusAffiliation(this.label);
+  final String label;
+
+  static CampusAffiliation? fromValue(String? value) {
+    return values.where((status) => status.name == value).firstOrNull;
+  }
+}
+
 class ProfileInfo {
   const ProfileInfo({
     required this.displayName,
     required this.email,
     this.googleAvatarUrl,
     this.avatarBytes,
+    this.birthDate,
+    this.affiliation,
   });
 
   factory ProfileInfo.fromAccount(User user) {
@@ -34,6 +50,20 @@ class ProfileInfo {
   final String email;
   final String? googleAvatarUrl;
   final Uint8List? avatarBytes;
+  final DateTime? birthDate;
+  final CampusAffiliation? affiliation;
+
+  int? ageAt(DateTime today) => ageFor(birthDate, today);
+
+  static int? ageFor(DateTime? birth, DateTime today) {
+    if (birth == null) return null;
+    var age = today.year - birth.year;
+    if (today.month < birth.month ||
+        (today.month == birth.month && today.day < birth.day)) {
+      age--;
+    }
+    return age;
+  }
 }
 
 class ProfileService {
@@ -60,7 +90,7 @@ class ProfileService {
     if (client == null) return fallback;
     final row = await client
         .from('profiles')
-        .select('display_name, avatar_path')
+        .select('display_name, avatar_path, birth_date, affiliation')
         .eq('user_id', userId)
         .maybeSingle();
     Uint8List? photo;
@@ -78,10 +108,17 @@ class ProfileService {
       email: fallback.email,
       googleAvatarUrl: fallback.googleAvatarUrl,
       avatarBytes: photo,
+      birthDate: DateTime.tryParse(row?['birth_date'] as String? ?? ''),
+      affiliation: CampusAffiliation.fromValue(row?['affiliation'] as String?),
     );
   }
 
-  Future<void> save(String name, {Uint8List? newAvatar}) async {
+  Future<void> save(
+    String name, {
+    Uint8List? newAvatar,
+    DateTime? birthDate,
+    CampusAffiliation? affiliation,
+  }) async {
     _currentUser();
     final displayName = name.trim();
     if (displayName.isEmpty || displayName.length > 80) {
@@ -89,6 +126,15 @@ class ProfileService {
     }
     if (newAvatar != null && newAvatar.length > maxAvatarBytes) {
       throw ArgumentError('Choose an image smaller than 2 MB');
+    }
+    if (birthDate != null &&
+        (birthDate.year < 1900 ||
+            DateTime(
+              birthDate.year,
+              birthDate.month,
+              birthDate.day,
+            ).isAfter(DateTime.now()))) {
+      throw ArgumentError('Enter a valid date of birth');
     }
     final client = account.client!;
     final storage = client.storage.from(avatarBucket);
@@ -117,6 +163,8 @@ class ProfileService {
         'display_name': displayName,
         'updated_at': DateTime.now().toUtc().toIso8601String(),
         'avatar_path': ?uploadedPath,
+        'birth_date': birthDate?.toIso8601String().split('T').first,
+        'affiliation': affiliation?.name,
       });
     } catch (_) {
       // Check the database before deleting an upload whose save may have

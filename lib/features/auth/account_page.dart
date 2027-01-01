@@ -10,6 +10,7 @@ import '../profile/profile_page.dart';
 import '../profile/profile_service.dart';
 import 'account_header.dart';
 import 'account_service.dart';
+import 'forgot_password_page.dart';
 
 class AccountPage extends StatefulWidget {
   const AccountPage({super.key, required this.account});
@@ -300,6 +301,23 @@ class _AccountPageState extends State<AccountPage> {
                     value == _password.text ? null : 'Passwords do not match',
               ),
             ],
+            if (!_register)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: enabled
+                      ? () => Navigator.of(context).push<void>(
+                          MaterialPageRoute(
+                            builder: (_) => ForgotPasswordPage(
+                              account: widget.account,
+                              initialEmail: _email.text,
+                            ),
+                          ),
+                        )
+                      : null,
+                  child: const Text('Forgot password?'),
+                ),
+              ),
             const SizedBox(height: 20),
             FilledButton(
               onPressed: enabled ? _submit : null,

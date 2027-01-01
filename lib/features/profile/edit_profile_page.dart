@@ -26,6 +26,8 @@ class EditProfilePage extends StatefulWidget {
 class _EditProfilePageState extends State<EditProfilePage> {
   final _form = GlobalKey<FormState>();
   late final _name = TextEditingController(text: widget.profile.displayName);
+  late DateTime? _birthDate = widget.profile.birthDate;
+  late CampusAffiliation? _affiliation = widget.profile.affiliation;
   Uint8List? _newAvatar;
   bool _picking = false;
   bool _saving = false;
@@ -97,7 +99,12 @@ class _EditProfilePageState extends State<EditProfilePage> {
       _error = null;
     });
     try {
-      await widget.service.save(_name.text, newAvatar: _newAvatar);
+      await widget.service.save(
+        _name.text,
+        newAvatar: _newAvatar,
+        birthDate: _birthDate,
+        affiliation: _affiliation,
+      );
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (_) {
@@ -109,6 +116,22 @@ class _EditProfilePageState extends State<EditProfilePage> {
       }
     } finally {
       if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _chooseBirthDate() async {
+    final today = DateUtils.dateOnly(DateTime.now());
+    final selected = await showDatePicker(
+      context: context,
+      initialDate:
+          _birthDate ?? DateTime(today.year - 18, today.month, today.day),
+      firstDate: DateTime(1900),
+      lastDate: today,
+      initialEntryMode: DatePickerEntryMode.input,
+      helpText: 'Select date of birth',
+    );
+    if (mounted && selected != null) {
+      setState(() => _birthDate = selected);
     }
   }
 
@@ -170,13 +193,78 @@ class _EditProfilePageState extends State<EditProfilePage> {
                             : null,
                       ),
                       const SizedBox(height: 12),
-                      TextFormField(
-                        initialValue: widget.profile.email,
-                        readOnly: true,
+                      InputDecorator(
                         decoration: const InputDecoration(
                           labelText: 'Account email',
                           prefixIcon: Icon(Icons.email_outlined),
+                          suffixIcon: Icon(Icons.lock_outline_rounded),
                         ),
+                        child: SelectableText(
+                          widget.profile.email,
+                          style: AppTheme.supporting,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'Your account email cannot be edited.',
+                        style: AppTheme.supporting,
+                      ),
+                      const SizedBox(height: 16),
+                      InkWell(
+                        onTap: _busy ? null : _chooseBirthDate,
+                        borderRadius: BorderRadius.circular(16),
+                        child: InputDecorator(
+                          decoration: InputDecoration(
+                            labelText: 'Date of birth',
+                            prefixIcon: const Icon(
+                              Icons.calendar_today_outlined,
+                            ),
+                            suffixIcon: _birthDate == null
+                                ? const Icon(Icons.expand_more_rounded)
+                                : IconButton(
+                                    tooltip: 'Clear date of birth',
+                                    onPressed: _busy
+                                        ? null
+                                        : () =>
+                                              setState(() => _birthDate = null),
+                                    icon: const Icon(Icons.close_rounded),
+                                  ),
+                          ),
+                          child: Text(
+                            _birthDate == null
+                                ? 'Select date'
+                                : MaterialLocalizations.of(
+                                    context,
+                                  ).formatShortDate(_birthDate!),
+                          ),
+                        ),
+                      ),
+                      if (_birthDate != null) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          'Age: ${ProfileInfo.ageFor(_birthDate, DateTime.now())} years',
+                          style: AppTheme.supporting,
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      DropdownButtonFormField<CampusAffiliation>(
+                        initialValue: _affiliation,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Campus status',
+                          prefixIcon: Icon(Icons.school_outlined),
+                        ),
+                        hint: const Text('Select status'),
+                        items: [
+                          for (final status in CampusAffiliation.values)
+                            DropdownMenuItem(
+                              value: status,
+                              child: Text(status.label),
+                            ),
+                        ],
+                        onChanged: _busy
+                            ? null
+                            : (status) => setState(() => _affiliation = status),
                       ),
                       const SizedBox(height: 20),
                       FilledButton(

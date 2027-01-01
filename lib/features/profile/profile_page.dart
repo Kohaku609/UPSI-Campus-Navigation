@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/app_theme.dart';
+import '../auth/password_page.dart';
 import '../feedback/feedback_service.dart';
 import '../feedback/my_feedback_page.dart';
 import 'edit_profile_page.dart';
@@ -67,6 +68,19 @@ class _ProfilePageState extends State<ProfilePage> {
           MyFeedbackPage(service: FeedbackService(widget.service.account)),
     ),
   );
+
+  Future<void> _changePassword() async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => PasswordPage(account: widget.service.account),
+      ),
+    );
+    if (mounted && changed == true) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Password updated')));
+    }
+  }
 
   @override
   Widget build(BuildContext context) => Center(
@@ -153,6 +167,30 @@ class _ProfilePageState extends State<ProfilePage> {
                                 ),
                               ),
                             ),
+                          const SizedBox(height: 16),
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            spacing: 16,
+                            runSpacing: 8,
+                            children: [
+                              Text(
+                                profile.birthDate == null
+                                    ? 'Birthday: Not set'
+                                    : 'Birthday: ${MaterialLocalizations.of(context).formatShortDate(profile.birthDate!)}',
+                                style: AppTheme.supporting,
+                              ),
+                              Text(
+                                profile.ageAt(DateTime.now()) == null
+                                    ? 'Age: Not set'
+                                    : 'Age: ${profile.ageAt(DateTime.now())} years',
+                                style: AppTheme.supporting,
+                              ),
+                              Text(
+                                'Status: ${profile.affiliation?.label ?? 'Not set'}',
+                                style: AppTheme.supporting,
+                              ),
+                            ],
+                          ),
                           if (loading) ...[
                             const SizedBox(height: 12),
                             const LinearProgressIndicator(),
@@ -190,7 +228,7 @@ class _ProfilePageState extends State<ProfilePage> {
                               style: AppTheme.heading,
                             ),
                             subtitle: const Text(
-                              'Name and profile picture',
+                              'Name, photo, birthday and campus status',
                               style: AppTheme.supporting,
                             ),
                             trailing: const Icon(Icons.chevron_right_rounded),
@@ -201,6 +239,23 @@ class _ProfilePageState extends State<ProfilePage> {
                                     widget.service.configured
                                 ? () => _edit(profile)
                                 : null,
+                          ),
+                          const Divider(height: 1, indent: 16, endIndent: 16),
+                          ListTile(
+                            leading: const Icon(
+                              Icons.lock_reset_rounded,
+                              color: AppTheme.blue,
+                            ),
+                            title: const Text(
+                              'Change password',
+                              style: AppTheme.heading,
+                            ),
+                            subtitle: const Text(
+                              'Update your account password',
+                              style: AppTheme.supporting,
+                            ),
+                            trailing: const Icon(Icons.chevron_right_rounded),
+                            onTap: widget.busy ? null : _changePassword,
                           ),
                           if (admin || regularUser) ...[
                             const Divider(height: 1, indent: 16, endIndent: 16),

@@ -39,7 +39,12 @@ class _Profiles extends ProfileService {
       ProfileInfo(displayName: name, email: _user.email!);
 
   @override
-  Future<void> save(String name, {Uint8List? newAvatar}) async {
+  Future<void> save(
+    String name, {
+    Uint8List? newAvatar,
+    DateTime? birthDate,
+    CampusAffiliation? affiliation,
+  }) async {
     if (fail) throw StateError('Offline');
     this.name = name.trim();
   }
@@ -65,6 +70,12 @@ class _Feedback extends FeedbackService {
 }
 
 void main() {
+  test('Age changes on the birthday', () {
+    final birth = DateTime(2000, 6, 15);
+    expect(ProfileInfo.ageFor(birth, DateTime(2027, 6, 14)), 26);
+    expect(ProfileInfo.ageFor(birth, DateTime(2027, 6, 15)), 27);
+    expect(ProfileInfo.ageFor(null, DateTime(2027)), isNull);
+  });
   Future<void> press(WidgetTester tester, Finder finder) async {
     await tester.ensureVisible(finder);
     await tester.pumpAndSettle();
@@ -110,6 +121,8 @@ void main() {
     expect(find.text('Admin dashboard'), findsNothing);
     await press(tester, find.text('Edit profile'));
     expect(find.text('Change photo'), findsOneWidget);
+    expect(find.text('Your account email cannot be edited.'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, 'Account email'), findsNothing);
     final nameField = find.widgetWithText(TextFormField, 'Display name');
     await tester.enterText(nameField, '');
     await press(tester, find.text('Save changes'));
