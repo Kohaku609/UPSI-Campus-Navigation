@@ -165,6 +165,13 @@ class _AdminInboxPageState extends State<AdminInboxPage> {
                     ])
                       ChoiceChip(
                         label: Text(kind?.label ?? 'All'),
+                        labelStyle: const TextStyle(
+                          color: Colors.black,
+                          fontWeight: FontWeight.w500,
+                        ),
+                        backgroundColor: Colors.white,
+                        selectedColor: AppTheme.ice,
+                        checkmarkColor: Colors.black,
                         selected: _kind == kind,
                         onSelected: _loading || _updating || !_sessionMatches
                             ? null

@@ -172,6 +172,14 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Pin correction'), findsOneWidget);
+    for (final label in ['All', 'Feedback', 'Report']) {
+      final chip = tester.widget<ChoiceChip>(
+        find.widgetWithText(ChoiceChip, label),
+      );
+      expect(chip.labelStyle?.color, Colors.black);
+      expect(chip.backgroundColor, Colors.white);
+      expect(chip.selectedColor, AppTheme.ice);
+    }
     await press(tester, find.widgetWithText(ChoiceChip, 'Feedback'));
     expect(find.text('No submissions yet'), findsOneWidget);
     await press(tester, find.widgetWithText(ChoiceChip, 'Report'));
