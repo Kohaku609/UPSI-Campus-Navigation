@@ -95,6 +95,21 @@ class FeedbackService {
     return records.map(FeedbackEntry.fromJson).toList();
   }
 
+  Future<List<FeedbackEntry>> mine({int offset = 0}) async {
+    final userId = account.user?.id;
+    if (userId == null || account.client == null) {
+      throw StateError('Sign in to view your feedback');
+    }
+    final records = await account.client!
+        .from('feedback_submissions')
+        .select()
+        .eq('user_id', userId)
+        .order('created_at', ascending: false)
+        .order('id', ascending: false)
+        .range(offset, offset + pageSize - 1);
+    return records.map(FeedbackEntry.fromJson).toList();
+  }
+
   Future<void> setStatus(String id, FeedbackStatus status) async {
     if (!await account.isAdmin()) throw StateError('Admin access required');
     await account.client!

@@ -2,6 +2,14 @@
 
 Aplikasi Flutter untuk Android ini merangkumi enam paparan dalam Rajah 3.3 dan Rajah 3.4, bahagian 3.4.4 laporan FYP. Pada skrin pembukaan, pilih **KSAJS · Lama** atau **KSAS · Baru**, kemudian tekan **Log in / Register** untuk masuk atau memilih **Continue as guest**. KSAJS ialah pilihan asal setiap kali aplikasi bermula. Pada Home, pilih kampus lain untuk menukar direktori, peta dan carian.
 
+## Profil pengguna dan admin versi 0.5.5
+
+Ikon **Account** pada Home membuka profil untuk akaun yang sudah log masuk. Pengguna dan admin boleh mengedit nama serta memilih gambar profil daripada galeri. Nama dan gambar disimpan dalam Supabase melalui jadual `public.profiles` dan bucket peribadi `profile-avatars`. Akaun Google menggunakan nama dan gambar Google sebagai nilai asal jika profil belum dikemas kini. E-mel akaun dipaparkan dan identiti admin disahkan oleh RPC `is_admin()`.
+
+Pengguna biasa boleh membuka **My feedback & reports** untuk melihat status mesej sendiri. Admin boleh membuka **Admin dashboard**. Migrasi `20270102000004_user_profiles.sql` menghadkan bacaan dan perubahan profil kepada pemilik akaun serta membenarkan pengguna membaca maklum balas sendiri.
+
+Kod profil berada dalam `lib/features/profile/` dan sejarah maklum balas dalam `lib/features/feedback/my_feedback_page.dart`.
+
 ## Feedback, Report dan admin versi 0.5.2
 
 Pada Home, pilih **Feedback & reports**. Pilih Feedback untuk cadangan umum atau Report untuk masalah bangunan, GPS dan laluan. Tetamu dan pengguna biasa berdaftar boleh menghantar mesej. E-mel akaun pengguna berdaftar dapat dilihat oleh admin. Tetamu menghantar secara anonim. Akaun admin hanya menyemak mesej melalui dashboard admin.

@@ -80,7 +80,10 @@ class _HomePageState extends State<HomePage> {
         (_) => false,
       );
     } else {
-      setState(() => _canSubmitFeedback = _checkFeedbackAccess());
+      final canSubmit = _checkFeedbackAccess();
+      setState(() {
+        _canSubmitFeedback = canSubmit;
+      });
     }
   }
 

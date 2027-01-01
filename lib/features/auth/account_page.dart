@@ -6,6 +6,8 @@ import '../../core/app_theme.dart';
 import '../../core/meta_footer.dart';
 import '../admin/admin_inbox_page.dart';
 import '../feedback/feedback_service.dart';
+import '../profile/profile_page.dart';
+import '../profile/profile_service.dart';
 import 'account_header.dart';
 import 'account_service.dart';
 
@@ -204,48 +206,6 @@ class _AccountPageState extends State<AccountPage> {
     );
   }
 
-  Widget _signedIn(User user) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        FutureBuilder<bool>(
-          future: _adminFor(user),
-          builder: (context, role) {
-            if (role.data == true) {
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: FilledButton.icon(
-                  onPressed: _busy ? null : _openAdmin,
-                  icon: const Icon(Icons.admin_panel_settings_outlined),
-                  label: const Text('Admin dashboard'),
-                ),
-              );
-            }
-            if (role.hasError) {
-              return TextButton(
-                onPressed: () => setState(() => _adminCheck = null),
-                child: const Text('Retry account permissions'),
-              );
-            }
-            return const SizedBox.shrink();
-          },
-        ),
-        FilledButton.icon(
-          onPressed: _busy ? null : () => Navigator.pop(context, true),
-          icon: const Icon(Icons.map_outlined),
-          label: const Text('Continue to campus'),
-        ),
-        const SizedBox(height: 12),
-        OutlinedButton.icon(
-          onPressed: _busy ? null : _logout,
-          icon: const Icon(Icons.logout_rounded),
-          label: const Text('Log out'),
-        ),
-        _statusMessage(),
-      ],
-    );
-  }
-
   Widget _divider(String label) => Row(
     children: [
       const Expanded(child: Divider()),
@@ -426,6 +386,22 @@ class _AccountPageState extends State<AccountPage> {
           stream: widget.account.changes,
           builder: (context, snapshot) {
             final user = widget.account.user;
+            if (user != null) {
+              return ProfilePage(
+                key: ValueKey(user.id),
+                user: user,
+                service: ProfileService(widget.account, user.id),
+                admin: _adminFor(user),
+                onRetryRole: () => setState(() => _adminCheck = null),
+                onAdmin: _openAdmin,
+                onContinue: () => Navigator.pop(context, true),
+                onLogout: _logout,
+                busy: _busy,
+                statusMessage: _error
+                    ? _statusMessage()
+                    : const SizedBox.shrink(),
+              );
+            }
             return Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 480),
@@ -436,10 +412,8 @@ class _AccountPageState extends State<AccountPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (user == null) ...[
-                        const AccountHeader(),
-                        const SizedBox(height: 14),
-                      ],
+                      const AccountHeader(),
+                      const SizedBox(height: 14),
                       Container(
                         padding: const EdgeInsets.all(22),
                         decoration: BoxDecoration(
@@ -451,40 +425,19 @@ class _AccountPageState extends State<AccountPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            if (user != null) ...[
-                              const Align(
-                                alignment: Alignment.centerLeft,
-                                child: CircleAvatar(
-                                  radius: 28,
-                                  backgroundColor: AppTheme.ice,
-                                  foregroundColor: AppTheme.blue,
-                                  child: Icon(Icons.person_rounded, size: 28),
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-                            ],
                             Text(
-                              user != null
-                                  ? 'Your account'
-                                  : _register
-                                  ? 'Create an account'
-                                  : 'Welcome back',
+                              _register ? 'Create an account' : 'Welcome back',
                               style: AppTheme.heading.copyWith(fontSize: 26),
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              user != null
-                                  ? user.email ?? 'Signed in'
-                                  : _register
+                              _register
                                   ? 'Create your account to get started.'
                                   : 'Sign in to start exploring UPSI.',
                               style: AppTheme.supporting,
                             ),
                             const SizedBox(height: 20),
-                            if (user != null)
-                              _signedIn(user)
-                            else
-                              _signInOptions(),
+                            _signInOptions(),
                             if (_busy)
                               const Padding(
                                 padding: EdgeInsets.only(top: 18),
