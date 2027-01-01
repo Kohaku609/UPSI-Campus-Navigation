@@ -4,6 +4,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/meta_footer.dart';
+import '../admin/admin_inbox_page.dart';
+import '../feedback/feedback_service.dart';
 import 'account_service.dart';
 
 class AccountPage extends StatefulWidget {
@@ -25,6 +27,52 @@ class _AccountPageState extends State<AccountPage> {
   bool _hidePassword = true;
   String? _message;
   bool _error = false;
+  String? _adminUserId;
+  Future<bool>? _adminCheck;
+
+  Future<bool> _adminFor(User user) {
+    if (_adminUserId != user.id || _adminCheck == null) {
+      _adminUserId = user.id;
+      _adminCheck = widget.account.isAdmin();
+    }
+    return _adminCheck!;
+  }
+
+  Future<void> _openAdmin() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) =>
+            AdminInboxPage(service: FeedbackService(widget.account)),
+      ),
+    );
+  }
+
+  Future<void> _google() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = false;
+      _message = null;
+    });
+    try {
+      await widget.account.signInWithGoogle();
+      if (mounted) {
+        _message = 'Complete Google sign-in in your browser, then return here.';
+      }
+    } on AuthException catch (error) {
+      if (mounted) {
+        _error = true;
+        _message = error.message;
+      }
+    } catch (_) {
+      if (mounted) {
+        _error = true;
+        _message = 'Could not connect to Google sign-in. Try again.';
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -72,7 +120,23 @@ class _AccountPageState extends State<AccountPage> {
       _password.clear();
       _confirmation.clear();
       TextInput.finishAutofillContext(shouldSave: false);
-      if (widget.account.user != null) Navigator.pop(context, true);
+      final signedInUser = widget.account.user;
+      if (signedInUser != null) {
+        var admin = false;
+        try {
+          admin = await _adminFor(
+            signedInUser,
+          ).timeout(const Duration(seconds: 5));
+        } catch (_) {
+          // The account page can retry the role check later.
+        }
+        if (!mounted) return;
+        if (admin) {
+          await _openAdmin();
+        } else {
+          Navigator.pop(context, true);
+        }
+      }
     } on AuthException catch (error) {
       if (mounted) {
         _error = true;
@@ -164,6 +228,31 @@ class _AccountPageState extends State<AccountPage> {
                     ),
                     const SizedBox(height: 24),
                     if (user != null) ...[
+                      FutureBuilder<bool>(
+                        future: _adminFor(user),
+                        builder: (context, role) {
+                          if (role.data == true) {
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: FilledButton.icon(
+                                onPressed: _busy ? null : _openAdmin,
+                                icon: const Icon(
+                                  Icons.admin_panel_settings_outlined,
+                                ),
+                                label: const Text('Admin dashboard'),
+                              ),
+                            );
+                          }
+                          if (role.hasError) {
+                            return TextButton(
+                              onPressed: () =>
+                                  setState(() => _adminCheck = null),
+                              child: const Text('Retry account permissions'),
+                            );
+                          }
+                          return const SizedBox.shrink();
+                        },
+                      ),
                       FilledButton.icon(
                         onPressed: _busy
                             ? null
@@ -191,6 +280,28 @@ class _AccountPageState extends State<AccountPage> {
                           ),
                         ),
                       const SizedBox(height: 16),
+                      OutlinedButton.icon(
+                        onPressed: widget.account.configured && !_busy
+                            ? _google
+                            : null,
+                        icon: const Icon(Icons.account_circle_outlined),
+                        label: const Text('Continue with Google'),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          const Expanded(child: Divider()),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            child: Text(
+                              'or use email',
+                              style: AppTheme.supporting.copyWith(fontSize: 12),
+                            ),
+                          ),
+                          const Expanded(child: Divider()),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
                       AutofillGroup(
                         onDisposeAction: AutofillContextAction.cancel,
                         child: Form(

@@ -2,6 +2,24 @@
 
 Aplikasi Flutter untuk Android ini merangkumi enam paparan dalam Rajah 3.3 dan Rajah 3.4, bahagian 3.4.4 laporan FYP. Pada skrin pembukaan, pilih **KSAJS · Lama** atau **KSAS · Baru**, kemudian tekan **Explore campus**. KSAJS ialah pilihan asal setiap kali aplikasi bermula. Pada Home, pilih kampus lain untuk menukar direktori, peta dan carian.
 
+## Feedback, Report dan admin versi 0.5.1
+
+Pada Home, pilih **Feedback & reports**. Pilih Feedback untuk cadangan umum atau Report untuk masalah bangunan, GPS dan laluan. Tetamu dan pengguna berdaftar boleh menghantar mesej. E-mel akaun pengguna berdaftar dapat dilihat oleh admin. Tetamu menghantar secara anonim.
+
+Admin masuk melalui Account dengan akaun yang diberikan keahlian pentadbir dalam `upsi_private.admin_users`. Admin Dashboard memaparkan mesej terkini, penapis Feedback/Report dan status New, In review atau Resolved. Penentuan role menggunakan RPC `is_admin()` dan polisi Row Level Security. Pengguna biasa tidak mempunyai akses membaca mesej orang lain atau menukar status. Skema tersedia dalam migrasi `20270102000002_feedback_admin.sql`. Akaun dan kata laluan admin diurus melalui Supabase Auth.
+
+### Google Sign-In
+
+Butang **Continue with Google** menggunakan Supabase OAuth melalui browser dan PKCE. Untuk mengaktifkannya:
+
+1. Buka [Google Auth Platform](https://console.cloud.google.com/auth/clients), pilih projek Google Cloud dan sediakan skrin persetujuan OAuth.
+2. Cipta OAuth client dengan jenis **Web application**. Tambahkan callback Supabase dalam Authorized redirect URIs, iaitu `https://plwgchbenemajydsivpw.supabase.co/auth/v1/callback` bagi projek semasa.
+3. Jika consent screen dalam mod Testing, masukkan akaun penguji dalam senarai Test users. Untuk penggunaan umum, sediakan penerbitan consent screen yang sesuai.
+4. Buka [Google provider Supabase](https://supabase.com/dashboard/project/plwgchbenemajydsivpw/auth/providers), aktifkan Google dan masukkan Web Client ID serta Client Secret di dashboard.
+5. Di Authentication → URL Configuration, benarkan redirect app `my.edu.upsi.campusnavigation://login-callback/`. Redirect ini sudah disediakan pada projek semasa.
+
+Simpan Client Secret dalam Supabase, jangan masukkan ke APK atau GitHub. Jika Google provider belum aktif, app memaklumkan pengguna dan menyediakan pilihan e-mel atau Guest. Rujukan [Supabase Google OAuth](https://supabase.com/docs/guides/auth/social-sign-in/auth-google).
+
 ## Supabase versi 0.5.0
 
 Aplikasi memuat turun direktori lokasi aktif daripada jadual `public.locations` sewaktu dibuka. Data sah disimpan pada telefon dan digunakan semasa offline. Jika konfigurasi atau data cache belum tersedia, aplikasi menggunakan direktori asal yang dibekalkan bersama APK. Tapak dan laluan jalan tempatan kekal di dalam aset.

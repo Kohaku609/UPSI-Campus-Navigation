@@ -7,6 +7,8 @@ import '../../core/campus_place.dart';
 import '../help/help_sheet.dart';
 import '../auth/account_page.dart';
 import '../auth/account_service.dart';
+import '../feedback/feedback_page.dart';
+import '../feedback/feedback_service.dart';
 import '../map/campus_map.dart';
 import '../nearby/location_service.dart';
 import '../nearby/nearby_sheet.dart';
@@ -58,6 +60,14 @@ class _HomePageState extends State<HomePage> {
     MaterialPageRoute(builder: (_) => AccountPage(account: widget.account)),
   );
   void _nearby() => showNearbySheet(context, widget.location, _map);
+  void _feedback() => Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) => FeedbackPage(
+        service: FeedbackService(widget.account),
+        campus: _campus,
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -114,6 +124,31 @@ class _HomePageState extends State<HomePage> {
                             onSearch: _search,
                             onNearby: _nearby,
                             onHelp: _help,
+                          ),
+                          const SizedBox(height: 14),
+                          Material(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                            child: ListTile(
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                side: const BorderSide(color: AppTheme.border),
+                              ),
+                              leading: const Icon(
+                                Icons.rate_review_outlined,
+                                color: AppTheme.blue,
+                              ),
+                              title: const Text(
+                                'Feedback & reports',
+                                style: AppTheme.heading,
+                              ),
+                              subtitle: const Text(
+                                'Send suggestions or report a problem',
+                                style: AppTheme.supporting,
+                              ),
+                              trailing: const Icon(Icons.chevron_right_rounded),
+                              onTap: _feedback,
+                            ),
                           ),
                           const SizedBox(height: 6),
                           PopularLocations(

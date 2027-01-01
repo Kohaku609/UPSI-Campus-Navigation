@@ -14,7 +14,13 @@ Future<void> main() async {
   var account = const AccountService();
   if (url.isNotEmpty && key.isNotEmpty) {
     try {
-      await Supabase.initialize(url: url, publishableKey: key);
+      await Supabase.initialize(
+        url: url,
+        publishableKey: key,
+        authOptions: const FlutterAuthClientOptions(
+          authFlowType: AuthFlowType.pkce,
+        ),
+      );
       account = AccountService(client: Supabase.instance.client);
       await SupabaseCatalog.load(Supabase.instance.client, url);
     } catch (_) {
