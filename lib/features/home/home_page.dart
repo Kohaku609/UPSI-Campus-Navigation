@@ -1,0 +1,130 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../core/app_theme.dart';
+import '../../core/campus.dart';
+import '../../core/campus_place.dart';
+import '../help/help_sheet.dart';
+import '../map/campus_map.dart';
+import '../nearby/location_service.dart';
+import '../nearby/nearby_sheet.dart';
+import '../search/search_sheet.dart';
+import 'widgets/campus_selector.dart';
+import 'widgets/home_header.dart';
+import 'widgets/home_navigation.dart';
+import '../../core/meta_footer.dart';
+import 'widgets/popular_locations.dart';
+import 'widgets/quick_actions.dart';
+
+/// Rajah 3.3 — skrin utama. Susunan seksyen dan tindakan bermula di sini.
+class HomePage extends StatefulWidget {
+  const HomePage({
+    super.key,
+    this.map = const CampusMap(),
+    this.location = const LocationService(),
+  });
+
+  final CampusMap map;
+  final LocationService location;
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  final _scroll = ScrollController();
+  late Campus _campus = widget.map.campus;
+  CampusMap get _map => _campus == widget.map.campus
+      ? widget.map
+      : CampusMap(campus: _campus, location: widget.map.location);
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _search({Category? category, bool focus = true}) {
+    showSearchSheet(context, _map, category: category, focus: focus);
+  }
+
+  void _openMap() => _map.open(context);
+  void _help() => showHelpSheet(context);
+  void _nearby() => showNearbySheet(context, widget.location, _map);
+
+  @override
+  Widget build(BuildContext context) {
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: AppTheme.sky,
+        bottomNavigationBar: HomeNavigation(
+          onHome: () => _scroll.animateTo(
+            0,
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOut,
+          ),
+          onMap: _openMap,
+          onSearch: _search,
+          onHelp: _help,
+        ),
+        body: SafeArea(
+          bottom: false,
+          child: ColoredBox(
+            color: AppTheme.mist,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 560),
+                child: ListView(
+                  controller: _scroll,
+                  padding: EdgeInsets.zero,
+                  children: [
+                    ColoredBox(
+                      color: AppTheme.sky,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 20),
+                        child: HomeHeader(
+                          campus: _campus,
+                          onSearch: _search,
+                          onMap: _openMap,
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 22),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          CampusSelector(
+                            selected: _campus,
+                            onSelect: (campus) =>
+                                setState(() => _campus = campus),
+                          ),
+                          const SizedBox(height: 16),
+                          QuickActions(
+                            onMap: _openMap,
+                            onSearch: _search,
+                            onNearby: _nearby,
+                            onHelp: _help,
+                          ),
+                          const SizedBox(height: 6),
+                          PopularLocations(
+                            campus: _campus,
+                            onSeeAll: () => _search(focus: false),
+                            onCategory: (category) =>
+                                _search(category: category, focus: false),
+                          ),
+                          const MetaFooter(),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

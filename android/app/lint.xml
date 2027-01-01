@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!-- Geolocator 5.2.1 only calls this helper when foregroundNotificationConfig
+         is supplied. This app tracks while visible and supplies no notification
+         settings. Recheck this exception before enabling background tracking. -->
+    <issue id="NotificationPermission">
+        <ignore regexp="usage from com\.baseflow\.geolocator\.location\.BackgroundNotification\)" />
+    </issue>
+</lint>
