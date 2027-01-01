@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'app.dart';
+import 'data/supabase_catalog.dart';
 import 'features/auth/account_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -15,6 +16,7 @@ Future<void> main() async {
     try {
       await Supabase.initialize(url: url, publishableKey: key);
       account = AccountService(client: Supabase.instance.client);
+      await SupabaseCatalog.load(Supabase.instance.client, url);
     } catch (_) {
       // Campus navigation remains available if account initialization fails.
     }

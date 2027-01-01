@@ -2,6 +2,12 @@
 
 Aplikasi Flutter untuk Android ini merangkumi enam paparan dalam Rajah 3.3 dan Rajah 3.4, bahagian 3.4.4 laporan FYP. Pada skrin pembukaan, pilih **KSAJS · Lama** atau **KSAS · Baru**, kemudian tekan **Explore campus**. KSAJS ialah pilihan asal setiap kali aplikasi bermula. Pada Home, pilih kampus lain untuk menukar direktori, peta dan carian.
 
+## Supabase versi 0.5.0
+
+Aplikasi memuat turun direktori lokasi aktif daripada jadual `public.locations` sewaktu dibuka. Data sah disimpan pada telefon dan digunakan semasa offline. Jika konfigurasi atau data cache belum tersedia, aplikasi menggunakan direktori asal yang dibekalkan bersama APK. Tapak dan laluan jalan tempatan kekal di dalam aset.
+
+Skema dan seed 153 lokasi ada di `supabase/migrations/`. Jalankan skema dahulu, diikuti seed, pada projek kosong melalui SQL Editor atau CLI. Polisi Row Level Security memberikan bacaan lokasi aktif kepada pengguna biasa dan tetamu. Pengurusan data dilakukan melalui Dashboard Supabase oleh pemilik projek. Data yang dikemas kini melalui Dashboard dimuat semula apabila aplikasi dibuka semula. Gunakan ID sedia ada apabila membetulkan lokasi supaya rujukan kekal konsisten. Laluan jalan luar talian memerlukan semakan lanjut jika bangunan dipindahkan jauh daripada jalan yang dipetakan.
+
 ## Akaun pengguna versi 0.4.9
 
 Pilih **Log in / Register** pada Welcome atau ikon **Account** pada Home. Pengguna boleh mendaftar melalui e-mel dan kata laluan, mengesahkan e-mel apabila diperlukan, masuk dan keluar daripada akaun. **Explore campus** masih tersedia untuk tetamu.
@@ -12,7 +18,7 @@ Integrasi Supabase Auth disediakan tetapi memerlukan projek Supabase. Salin `sup
 flutter run --dart-define-from-file=supabase.local.json
 ```
 
-Untuk APK gunakan `flutter build apk --release --dart-define-from-file=supabase.local.json`. Aktifkan Email provider di Authentication. Jika Confirm email dihidupkan, pengguna perlu mengesahkan melalui e-mel sebelum masuk. Gunakan publishable key atau legacy anon key sahaja. Fail konfigurasi tempatan dikecualikan daripada GitHub. APK tanpa konfigurasi memaparkan status akaun belum disambungkan dan menyediakan akses tetamu. [Dokumentasi Supabase Flutter](https://supabase.com/docs/guides/getting-started/quickstarts/flutter).
+Untuk APK gunakan `flutter build apk --release --dart-define-from-file=supabase.local.json`. Aktifkan Email provider di Authentication. Jika Confirm email dihidupkan, pengguna perlu mengesahkan melalui e-mel sebelum masuk. Projek ini mengekalkan pengesahan e-mel. Sediakan custom SMTP untuk pendaftaran pengguna di luar pasukan projek; perkhidmatan e-mel lalai Supabase terhad kepada ahli pasukan. [Panduan SMTP](https://supabase.com/docs/guides/auth/auth-smtp). Gunakan publishable key atau legacy anon key sahaja. Fail konfigurasi tempatan dikecualikan daripada GitHub. APK tanpa konfigurasi memaparkan status akaun belum disambungkan dan menyediakan akses tetamu. [Dokumentasi Supabase Flutter](https://supabase.com/docs/guides/getting-started/quickstarts/flutter).
 
 ## Pilihan pengangkutan versi 0.4.8
 
