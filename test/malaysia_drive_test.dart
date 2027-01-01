@@ -11,6 +11,7 @@ import 'package:upsi_campus_navigation/features/directions/malaysia_drive.dart';
 import 'package:upsi_campus_navigation/features/directions/route_network.dart';
 import 'package:upsi_campus_navigation/features/directions/route_planner.dart';
 import 'package:upsi_campus_navigation/features/directions/route_session.dart';
+import 'package:upsi_campus_navigation/features/directions/travel_mode.dart';
 import 'package:upsi_campus_navigation/features/locations/location_preview.dart';
 import 'package:upsi_campus_navigation/features/map/local_campus_layer.dart';
 import 'package:upsi_campus_navigation/features/map/map_points.dart';
@@ -63,6 +64,35 @@ String fixture(LatLng start, {bool border = false}) {
 }
 
 void main() {
+  test(
+    'Selected transport uses the matching OSRM profile and duration',
+    () async {
+      for (final mode in [
+        TravelMode.walking,
+        TravelMode.bicycle,
+        TravelMode.car,
+        TravelMode.motorcycle,
+      ]) {
+        final service = MalaysiaDrive(
+          request: (uri) async {
+            expect(uri.path, contains('/routed-${mode.profile}/'));
+            return fixture(kb);
+          },
+        );
+        final route = await service.route(kb, pku.point, mode: mode);
+        expect(route.mode, mode);
+        expect(route.driving, mode.vehicle);
+        expect(route.online, isTrue);
+        expect(
+          route.minutes(route.length),
+          mode == TravelMode.motorcycle
+              ? (route.length / 420).ceil()
+              : (21353.1 / 60).ceil(),
+        );
+      }
+    },
+  );
+
   testWidgets('Long overview shows the peninsula and both ends without tiles', (
     tester,
   ) async {

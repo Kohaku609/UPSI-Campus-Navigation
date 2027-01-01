@@ -9,6 +9,7 @@ import 'malaysia_drive.dart';
 import 'route_network.dart';
 import 'route_session.dart';
 import 'walk_network.dart';
+import 'travel_mode.dart';
 
 /// Both the details preview and the full map use the same mode decision.
 /// GPS can also start on the connecting road between the campus extracts.
@@ -19,14 +20,21 @@ Future<RouteSession> routeTo({
   DateTime? originAt,
   DrivingLookup? lookup,
   String? previewName,
+  TravelMode mode = TravelMode.automatic,
 }) async {
   final campus = destination.campus;
   final local = (start?.campus ?? campusAt(origin)) == campus;
-  if (start != null || upsiArea.contains(origin)) {
-    final RouteNetwork network = local
+  final walking =
+      mode == TravelMode.walking || (mode == TravelMode.automatic && local);
+  final useLocal =
+      mode != TravelMode.bicycle && (mode != TravelMode.walking || local);
+  if (useLocal && (start != null || upsiArea.contains(origin))) {
+    final RouteNetwork network = walking
         ? await WalkNetwork.forCampus(campus)
         : CollegeAccess(
-            await DriveNetwork.load(),
+            await DriveNetwork.load(
+              mode: mode == TravelMode.motorcycle ? mode : TravelMode.car,
+            ),
             await WalkNetwork.forCampus(Campus.ksas),
           );
     try {
@@ -36,13 +44,23 @@ Future<RouteSession> routeTo({
         destination.point,
         startName: start?.name,
         originAt: originAt,
+        requestedMode: mode,
       );
     } on RouteProblem catch (problem) {
-      if (start != null || local || problem == RouteProblem.samePin) rethrow;
+      if (mode == TravelMode.automatic && (start != null || local) ||
+          problem == RouteProblem.samePin) {
+        rethrow;
+      }
     }
   }
-  final provider = lookup ?? MalaysiaDrive.instance.route;
-  final drive = destination.collegeAccess
+  final provider =
+      lookup ??
+      (from, to) => MalaysiaDrive.instance.route(
+        from,
+        to,
+        mode: mode == TravelMode.automatic ? TravelMode.car : mode,
+      );
+  final drive = destination.collegeAccess || mode != TravelMode.automatic
       ? CollegeAccess.toCollege(
           await WalkNetwork.forCampus(Campus.ksas),
           provider,
@@ -52,7 +70,8 @@ Future<RouteSession> routeTo({
   return RouteSession.online(
     result,
     drive,
-    startName: previewName,
+    startName: start?.name ?? previewName,
     originAt: originAt,
+    requestedMode: mode,
   );
 }

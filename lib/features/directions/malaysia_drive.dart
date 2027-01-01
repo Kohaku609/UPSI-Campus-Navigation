@@ -8,6 +8,7 @@ import 'package:latlong2/latlong.dart';
 import '../../data/northern_border.dart';
 import 'campus_route.dart';
 import 'route_network.dart';
+import 'travel_mode.dart';
 
 /// Approximate regional bounds, not a country or GPS verification service.
 bool needsSeaTransfer(LatLng p) =>
@@ -45,7 +46,7 @@ class MalaysiaDrive {
             url,
             headers: {
               'User-Agent':
-                  'UPSI-Campus-Navigation/0.4.5 (FYP; my.edu.upsi.upsi_campus_navigation)',
+                  'UPSI-Campus-Navigation/0.4.8 (FYP; my.edu.upsi.upsi_campus_navigation)',
             },
           )
           .timeout(const Duration(seconds: 20));
@@ -58,7 +59,11 @@ class MalaysiaDrive {
     }
   }
 
-  Future<CampusRoute> route(LatLng from, LatLng to) async {
+  Future<CampusRoute> route(
+    LatLng from,
+    LatLng to, {
+    TravelMode mode = TravelMode.car,
+  }) async {
     if (needsSeaTransfer(from)) throw RouteProblem.overseas;
     if (!inPeninsulaRegion(from)) throw RouteProblem.beyondMalaysia;
     if (metres(from, to) < 15) throw RouteProblem.samePin;
@@ -68,7 +73,7 @@ class MalaysiaDrive {
       final coords = points.map(pair).join(';');
       final url = Uri.https(
         'routing.openstreetmap.de',
-        '/routed-car/route/v1/driving/$coords',
+        '/routed-${mode.profile}/route/v1/driving/$coords',
         {
           'steps': 'true',
           'overview': 'false',
@@ -79,7 +84,7 @@ class MalaysiaDrive {
       );
       try {
         final body = await request(url);
-        return await compute(_decode, (body, from, to));
+        return await compute(_decode, (body, from, to, mode));
       } on RouteProblem {
         rethrow;
       } catch (_) {
@@ -98,8 +103,8 @@ class MalaysiaDrive {
   }
 }
 
-CampusRoute _decode((String, LatLng, LatLng) args) {
-  final (body, from, to) = args;
+CampusRoute _decode((String, LatLng, LatLng, TravelMode) args) {
+  final (body, from, to, mode) = args;
   final result = jsonDecode(body) as Map<String, dynamic>;
   if (result['code'] == 'NoRoute' || result['code'] == 'NoSegment') {
     throw RouteProblem.noRoad;
@@ -165,6 +170,7 @@ CampusRoute _decode((String, LatLng, LatLng) args) {
     path,
     names,
     driveSeconds: seconds,
+    mode: mode,
     roadDistance: distance,
     turns: turns,
   );

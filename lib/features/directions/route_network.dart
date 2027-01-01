@@ -9,10 +9,10 @@ enum RouteProblem implements Exception {
   samePin('You are already near this pin. Choose a different starting point.'),
   disconnected('No connected route was found. Try another starting point.'),
   connection(
-    'Could not reach the driving service. Check your internet connection and try My location again.',
+    'Could not reach the route service. Check your internet connection and try again.',
   ),
   noRoad(
-    'No connected driving route was found near this position. Try again near a public road.',
+    'No connected route was found for this travel mode. Try again near a mapped road or path.',
   ),
   overseas(
     'There is no direct road to UPSI across the sea. Preview the drive after landing or use My location in Peninsular Malaysia.',

@@ -37,12 +37,22 @@ class CollegeAccess implements RouteNetwork {
   static DrivingLookup toCollege(WalkNetwork walks, DrivingLookup lookup) {
     return (origin, destination) async {
       final gate = walks.collegeGate;
-      if (walks.insideCollege(origin) || metres(origin, gate) <= 60) {
-        return walks.route(origin, destination);
+      final insideStart = walks.insideCollege(origin);
+      if (walks.insideCollege(destination)) {
+        if (insideStart || metres(origin, gate) <= 60) {
+          return walks.route(origin, destination);
+        }
+        final drive = await lookup(origin, gate);
+        if (metres(drive.path.last, gate) > 50) throw RouteProblem.noRoad;
+        return CampusRoute.transfer(drive, walks.route(gate, destination));
       }
-      final drive = await lookup(origin, gate);
-      if (metres(drive.path.last, gate) > 50) throw RouteProblem.noRoad;
-      return CampusRoute.transfer(drive, walks.route(gate, destination));
+      if (insideStart) {
+        final drive = await lookup(gate, destination);
+        if (metres(drive.path.first, gate) > 50) throw RouteProblem.noRoad;
+        if (metres(origin, gate) <= 15) return drive;
+        return CampusRoute.transfer(walks.route(origin, gate), drive);
+      }
+      return lookup(origin, destination);
     };
   }
 }

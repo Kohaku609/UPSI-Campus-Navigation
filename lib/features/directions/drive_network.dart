@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import 'campus_route.dart';
 import 'route_network.dart';
 import 'segment_index.dart';
+import 'travel_mode.dart';
 
 typedef _Access = ({LatLng point, Set<int> segments});
 
@@ -15,7 +16,7 @@ typedef _Access = ({LatLng point, Set<int> segments});
 class DriveNetwork implements RouteNetwork {
   final _roads = SegmentIndex();
 
-  DriveNetwork.fromJson(String source) {
+  DriveNetwork.fromJson(String source, {this.mode = TravelMode.car}) {
     final data = jsonDecode(source) as Map<String, dynamic>;
     _nodes = [
       for (final p in data['nodes'])
@@ -36,14 +37,15 @@ class DriveNetwork implements RouteNetwork {
   // [from, to, street, roundabout flags, ...successors]
   late final List<List<int>> _states;
   late final List<double> _length;
-  static DriveNetwork? _loaded;
+  final TravelMode mode;
+  static final _loaded = <TravelMode, DriveNetwork>{};
 
-  static Future<DriveNetwork> load() async {
-    if (_loaded case final data?) return data;
+  static Future<DriveNetwork> load({TravelMode mode = TravelMode.car}) async {
+    if (_loaded[mode] case final data?) return data;
     final text = await rootBundle.loadString(
       'assets/data/intercampus_drive.json',
     );
-    return _loaded ??= DriveNetwork.fromJson(text);
+    return _loaded[mode] ??= DriveNetwork.fromJson(text, mode: mode);
   }
 
   int _segment(int index) =>
@@ -158,6 +160,13 @@ class DriveNetwork implements RouteNetwork {
       names.add(_streets[s[2]]);
       flags.add(s[3]);
     }
-    return CampusRoute(origin, destination, points, names, driveFlags: flags);
+    return CampusRoute(
+      origin,
+      destination,
+      points,
+      names,
+      driveFlags: flags,
+      mode: mode,
+    );
   }
 }

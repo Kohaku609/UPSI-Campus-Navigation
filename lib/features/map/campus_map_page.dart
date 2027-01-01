@@ -14,6 +14,7 @@ import '../directions/direction_sheets.dart';
 import '../directions/directions_panel.dart';
 import '../directions/route_network.dart';
 import '../directions/route_session.dart';
+import '../directions/travel_mode.dart';
 import '../directions/travel_heading.dart';
 import '../locations/location_details_page.dart';
 import '../nearby/location_service.dart';
@@ -228,7 +229,13 @@ class _CampusMapPageState extends State<CampusMapPage>
     });
     try {
       final walk =
-          estimate ?? await planRoute(context, destination, widget.location);
+          estimate ??
+          await planRoute(
+            context,
+            destination,
+            widget.location,
+            initialMode: previous?.requestedMode ?? TravelMode.automatic,
+          );
       if (!mounted ||
           walk == null ||
           _walk != previous ||

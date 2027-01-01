@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:latlong2/latlong.dart';
 
 import 'campus_route.dart';
+import 'travel_mode.dart';
 
 /// Accelerated rehearsal on the selected route. Kept entirely separate from
 /// Android location so a demo can never become the user's actual position.
@@ -21,8 +22,12 @@ class RouteSimulation {
   final List<LatLng> _points;
   final List<double> _offsets;
   final CampusRoute _route;
-  double get _stride =>
-      (_route.drivingAt(distance) ? 32.0 : 5.0).clamp(0.0, _route.length / 12);
+  double get _stride => (switch (_route.modeAt(distance)) {
+    TravelMode.bicycle => 14.0,
+    TravelMode.motorcycle => 28.0,
+    TravelMode.car => 32.0,
+    _ => 5.0,
+  }).clamp(0.0, _route.length / 12);
   int _segment = 0;
   double distance = 0;
   bool paused = false;

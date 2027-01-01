@@ -1,7 +1,7 @@
 name: upsi_campus_navigation
 description: "UPSI Campus Navigation for Android."
 publish_to: 'none'
-version: 0.4.7+21
+version: 0.4.8+22
 
 environment:
   sdk: ^3.11.4

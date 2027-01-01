@@ -11,6 +11,7 @@ import '../directions/route_network.dart';
 import '../directions/route_planner.dart';
 
 import '../directions/route_session.dart';
+import '../directions/travel_mode.dart';
 import '../map/map_points.dart';
 
 import '../nearby/location_service.dart';
@@ -78,7 +79,12 @@ class _LocationDetailsPageState extends State<LocationDetailsPage> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      final walk = await planRoute(context, widget.place, widget.location);
+      final walk = await planRoute(
+        context,
+        widget.place,
+        widget.location,
+        initialMode: _estimate?.requestedMode ?? TravelMode.automatic,
+      );
       if (mounted && walk != null) {
         _estimate = walk;
         _issue = null;
@@ -200,6 +206,10 @@ class _LocationDetailsPageState extends State<LocationDetailsPage> {
                             value: distanceLabel(metresLeft),
                             caption: walk!.route.mixed
                                 ? walk.route.modeLabel
+                                : walk.route.mode == TravelMode.bicycle
+                                ? 'Cycling distance'
+                                : walk.route.mode == TravelMode.motorcycle
+                                ? 'Motorcycle distance'
                                 : driving
                                 ? 'Driving distance'
                                 : 'Walking distance',
@@ -212,6 +222,10 @@ class _LocationDetailsPageState extends State<LocationDetailsPage> {
                             value: walk.route.durationLabel(metresLeft),
                             caption: walk.route.mixed
                                 ? 'Estimated time'
+                                : walk.route.mode == TravelMode.bicycle
+                                ? 'Estimated cycle'
+                                : walk.route.mode == TravelMode.motorcycle
+                                ? 'Estimated ride'
                                 : driving
                                 ? 'Estimated drive'
                                 : 'Estimated walk',
@@ -284,9 +298,8 @@ class _LocationDetailsPageState extends State<LocationDetailsPage> {
                         FilledButton.icon(
                           onPressed: _busy ? null : _directions,
                           icon: Icon(
-                            driving
-                                ? Icons.directions_car_rounded
-                                : Icons.directions_walk_rounded,
+                            walk?.route.mode.icon ??
+                                Icons.directions_walk_rounded,
                             size: 19,
                           ),
                           label: const Text('Directions'),

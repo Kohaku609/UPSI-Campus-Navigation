@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:upsi_campus_navigation/features/directions/travel_mode.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -68,6 +69,7 @@ void main() {
     await WalkNetwork.forCampus(Campus.ksajs);
     await WalkNetwork.forCampus(Campus.ksas);
     await DriveNetwork.load();
+    await DriveNetwork.load(mode: TravelMode.motorcycle);
   });
 
   setUp(() {
@@ -533,6 +535,27 @@ void main() {
     expect(location.fixes.hasListener, isFalse);
     expect(map(tester).circles, isEmpty);
   });
+
+  testWidgets(
+    'Choose motorcycle in route planning and preview the correct mode',
+    (tester) async {
+      await open(tester);
+      await tap(tester, find.text('Search on map'));
+      await tester.enterText(find.byType(TextField), 'FKMT');
+      await tester.pumpAndSettle();
+      await tap(tester, find.text(ksajsLocations.first.name));
+      await tap(tester, find.text('Directions'));
+      await tap(tester, find.byType(DropdownButtonFormField<TravelMode>));
+      await tap(tester, find.text('Motorcycle').last);
+      await tester.ensureVisible(find.text('Choose a campus start'));
+      await tap(tester, find.text('Choose a campus start'));
+      await tester.enterText(find.byType(TextField), 'PTB');
+      await tester.pumpAndSettle();
+      await tap(tester, find.text('Tuanku Bainun Library'));
+      expect(find.text('Motorcycle route'), findsOneWidget);
+      expect(find.textContaining('min motorcycle'), findsOneWidget);
+    },
+  );
 
   testWidgets('A landscape map keeps zoom and directions accessible', (
     tester,

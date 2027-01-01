@@ -13,6 +13,7 @@ import 'route_network.dart';
 import 'route_planner.dart';
 import 'campus_route.dart';
 import 'route_session.dart';
+import 'travel_mode.dart';
 
 enum StartChoice { gps, campus, settings, klia }
 
@@ -20,21 +21,26 @@ enum StartChoice { gps, campus, settings, klia }
 Future<RouteSession?> planRoute(
   BuildContext context,
   CampusPlace destination,
-  LocationService location,
-) async {
+  LocationService location, {
+  TravelMode initialMode = TravelMode.automatic,
+}) async {
+  var mode = initialMode;
   String? warning;
   LocationProblem? settings;
   bool transfer = false;
   while (true) {
     if (!context.mounted) return null;
-    final choice = await chooseStart(
+    final selection = await chooseStart(
       context,
       destination,
       warning: warning,
       settings: settings != null,
       transfer: transfer,
+      initialMode: mode,
     );
-    if (!context.mounted || choice == null) return null;
+    if (!context.mounted || selection == null) return null;
+    final (choice, selectedMode) = selection;
+    mode = selectedMode;
     if (choice == StartChoice.settings && settings != null) {
       try {
         if (await location.settings(settings)) return null;
@@ -85,6 +91,7 @@ Future<RouteSession?> planRoute(
         destination: destination,
         origin: origin,
         originAt: originAt,
+        mode: mode,
         start: start,
         previewName: choice == StartChoice.klia ? 'KLIA Terminal 1' : null,
       );
@@ -97,65 +104,109 @@ Future<RouteSession?> planRoute(
   }
 }
 
-Future<StartChoice?> chooseStart(
+Future<(StartChoice, TravelMode)?> chooseStart(
   BuildContext context,
   CampusPlace destination, {
   String? warning,
   bool settings = false,
   bool transfer = false,
-}) => showCampusSheet<StartChoice>(
-  context,
-  title: 'Plan your route',
-  child: Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Text('To ${destination.name}', style: AppTheme.heading),
-      if (destination.collegeAccess)
-        Text(destination.accessNotice, style: AppTheme.supporting),
-      if (destination.approximate)
-        Text(destination.source.label, style: AppTheme.supporting),
-      const SizedBox(height: 12),
-      if (warning != null)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Text(
-            warning,
-            style: AppTheme.supporting.copyWith(color: const Color(0xFF994411)),
+  TravelMode initialMode = TravelMode.automatic,
+}) {
+  var mode = initialMode;
+  return showCampusSheet<(StartChoice, TravelMode)>(
+    context,
+    title: 'Plan your route',
+    child: StatefulBuilder(
+      builder: (context, setState) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('To ${destination.name}', style: AppTheme.heading),
+          if (destination.collegeAccess)
+            Text(destination.accessNotice, style: AppTheme.supporting),
+          if (destination.approximate)
+            Text(destination.source.label, style: AppTheme.supporting),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<TravelMode>(
+            initialValue: mode,
+            decoration: const InputDecoration(labelText: 'Travel mode'),
+            isExpanded: true,
+            items: [
+              for (final option in TravelMode.values)
+                DropdownMenuItem(
+                  value: option,
+                  child: Row(
+                    children: [
+                      Icon(option.icon, size: 20, color: AppTheme.blue),
+                      const SizedBox(width: 10),
+                      Text(option.label),
+                    ],
+                  ),
+                ),
+            ],
+            onChanged: (value) {
+              if (value != null) setState(() => mode = value);
+            },
           ),
-        ),
-      if (settings)
-        TextButton(
-          onPressed: () => Navigator.pop(context, StartChoice.settings),
-          child: const Text('Open settings'),
-        ),
-      if (transfer)
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.flight_land, color: AppTheme.blue),
-          title: const Text('Preview from KLIA Terminal 1'),
-          subtitle: const Text('Road segment only · no flight included'),
-          onTap: () => Navigator.pop(context, StartChoice.klia),
-        ),
-      ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.my_location_rounded, color: AppTheme.blue),
-        title: const Text('My location'),
-        subtitle: const Text(
-          'Walk on campus or drive from Peninsular Malaysia. Outside the local map, OSRM receives your position and destination to plan or update a route.',
-        ),
-        onTap: () => Navigator.pop(context, StartChoice.gps),
+          if (mode == TravelMode.motorcycle)
+            const Text(
+              'Uses general road routing. Check motorcycle restrictions and signs.',
+              style: AppTheme.supporting,
+            ),
+          if (mode == TravelMode.bicycle)
+            const Text(
+              'Bicycle routing needs internet.',
+              style: AppTheme.supporting,
+            ),
+          const SizedBox(height: 8),
+          if (warning != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                warning,
+                style: AppTheme.supporting.copyWith(
+                  color: const Color(0xFF994411),
+                ),
+              ),
+            ),
+          if (settings)
+            TextButton(
+              onPressed: () =>
+                  Navigator.pop(context, (StartChoice.settings, mode)),
+              child: const Text('Open settings'),
+            ),
+          if (transfer)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.flight_land, color: AppTheme.blue),
+              title: const Text('Preview from KLIA Terminal 1'),
+              subtitle: const Text('Road segment only · no flight included'),
+              onTap: () => Navigator.pop(context, (StartChoice.klia, mode)),
+            ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(
+              Icons.my_location_rounded,
+              color: AppTheme.blue,
+            ),
+            title: const Text('My location'),
+            subtitle: const Text(
+              'Use your GPS with the selected travel mode. When online routing is needed, OSRM receives your position and destination.',
+            ),
+            onTap: () => Navigator.pop(context, (StartChoice.gps, mode)),
+          ),
+          const Divider(),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.place_outlined, color: AppTheme.green),
+            title: const Text('Choose a campus start'),
+            subtitle: const Text('Preview or simulate a trip without GPS'),
+            onTap: () => Navigator.pop(context, (StartChoice.campus, mode)),
+          ),
+        ],
       ),
-      const Divider(),
-      ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.place_outlined, color: AppTheme.green),
-        title: const Text('Choose a campus start'),
-        subtitle: const Text('Preview or simulate a trip without GPS'),
-        onTap: () => Navigator.pop(context, StartChoice.campus),
-      ),
-    ],
-  ),
-);
+    ),
+  );
+}
 
 IconData actionIcon(RouteAction action) => switch (action) {
   RouteAction.left => Icons.turn_left_rounded,
@@ -173,6 +224,10 @@ Future<int?> showRouteSteps(BuildContext context, RouteSession session) {
     context,
     title: route.mixed
         ? route.modeLabel
+        : route.mode == TravelMode.bicycle
+        ? 'Cycling directions'
+        : route.mode == TravelMode.motorcycle
+        ? 'Motorcycle directions'
         : route.driving
         ? 'Driving directions'
         : 'Walking steps',
@@ -186,7 +241,7 @@ Future<int?> showRouteSteps(BuildContext context, RouteSession session) {
         const SizedBox(height: 8),
         Text(
           route.mixed
-              ? 'Drive on the blue route and walk on the green route. Change at the KAB / KZ gate. Authorised entry only. Dotted sections are estimates. Use marked paths and entrances.'
+              ? 'Follow the highlighted route and change mode at the KAB / KZ gate if instructed. Authorised entry only. Dotted sections are estimates. Use marked paths and entrances.'
               : route.driving
               ? 'Follow traffic signs and gate restrictions. Dotted sections mark the distance to the road. Continue on foot from the access road. No live traffic.'
               : 'Dotted links estimate the distance between a pin and the mapped road. Use marked paths, crossings and entrances.',

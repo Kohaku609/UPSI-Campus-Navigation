@@ -6,6 +6,7 @@ import '../../core/place_badge.dart';
 import '../nearby/location_service.dart';
 import 'direction_sheets.dart';
 import 'route_session.dart';
+import 'travel_mode.dart';
 
 /// Route to Destination, Rajah 3.4. The map stays interactive above the card.
 class DirectionsPanel extends StatelessWidget {
@@ -107,23 +108,18 @@ class DirectionsPanel extends StatelessWidget {
                     ),
                   ],
                 ),
+              if (s.requestedMode == TravelMode.motorcycle)
+                const Text(
+                  'General road route · Check motorcycle access',
+                  style: AppTheme.supporting,
+                ),
               Row(
                 children: [
-                  Icon(
-                    driving
-                        ? Icons.directions_car_rounded
-                        : Icons.directions_walk_rounded,
-                    color: AppTheme.blue,
-                    size: 19,
-                  ),
+                  Icon(s.mode.icon, color: AppTheme.blue, size: 19),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      '${distanceLabel(s.remaining)}  ·  ${s.route.durationLabel(s.remaining)} ${s.route.mixed && !s.started
-                          ? s.route.modeLabel
-                          : driving
-                          ? 'drive'
-                          : 'walk'}',
+                      '${distanceLabel(s.remaining)}  ·  ${s.route.durationLabel(s.remaining)} ${s.route.mixed && !s.started ? s.route.modeLabel : s.mode.action.toLowerCase()}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -316,9 +312,7 @@ class DirectionsHeader extends StatelessWidget {
               ? 'Simulation ended'
               : demo.paused
               ? 'Simulation paused'
-              : session.driving
-              ? 'Simulation · Drive'
-              : 'Simulation · Walk')
+              : 'Simulation · ${session.mode.action}')
         : weakSignal && session.live
         ? 'Waiting for accurate GPS'
         : session.offRoute
@@ -326,13 +320,23 @@ class DirectionsHeader extends StatelessWidget {
         : !session.started
         ? session.route.mixed
               ? session.route.modeLabel
+              : session.route.mode == TravelMode.bicycle
+              ? 'Bicycle route'
+              : session.route.mode == TravelMode.motorcycle
+              ? 'Motorcycle route'
               : session.route.online
-              ? 'Drive to UPSI'
+              ? '${session.route.mode.action} to UPSI'
               : (session.driving
                     ? 'Inter-campus drive'
                     : 'Route to Destination')
         : session.live
-        ? (session.driving ? 'Driving navigation' : 'Walking navigation')
+        ? (session.mode == TravelMode.bicycle
+              ? 'Cycling navigation'
+              : session.mode == TravelMode.motorcycle
+              ? 'Motorcycle navigation'
+              : session.driving
+              ? 'Driving navigation'
+              : 'Walking navigation')
         : 'Preview · ${session.index + 1}/${session.route.steps.length}';
     return Positioned(
       top: 0,

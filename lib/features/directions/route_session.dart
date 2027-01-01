@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import 'route_network.dart';
 import 'route_simulation.dart';
 import 'campus_route.dart';
+import 'travel_mode.dart';
 
 /// Named starts support manual steps or a simulation. Only GPS follows the device.
 class RouteSession {
@@ -14,6 +15,7 @@ class RouteSession {
     LatLng destination, {
     this.startName,
     this.originAt,
+    this.requestedMode = TravelMode.automatic,
   }) : network = localNetwork,
        route = localNetwork.route(origin, destination);
 
@@ -22,6 +24,7 @@ class RouteSession {
     DrivingLookup lookup, {
     this.startName,
     this.originAt,
+    this.requestedMode = TravelMode.automatic,
   }) : network = null,
        _lookup = lookup;
 
@@ -30,6 +33,7 @@ class RouteSession {
       network = other.network,
       _lookup = other._lookup,
       originAt = other.originAt,
+      requestedMode = other.requestedMode,
       startName = other.startName;
 
   RouteSession fresh() => RouteSession._copy(this);
@@ -72,6 +76,8 @@ class RouteSession {
   final String? startName;
   // Preserve the measurement time through network requests and previews.
   final DateTime? originAt;
+  final TravelMode requestedMode;
+  TravelMode get mode => route.modeAt(progress);
   CampusRoute route;
   bool started = false;
   bool follow = true;

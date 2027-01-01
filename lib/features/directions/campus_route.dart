@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:latlong2/latlong.dart';
 
+import 'travel_mode.dart';
+
 part 'driving_steps.dart';
 
 // Local planar approximation for short distances around both campuses (3.7° N).
@@ -68,9 +70,15 @@ class CampusRoute {
     this.names, {
     this.driveFlags,
     this.driveSeconds,
+    TravelMode? mode,
     double? roadDistance,
     List<({RouteAction action, String text, int at})>? turns,
-  }) : _legs = null {
+  }) : _legs = null,
+       mode =
+           mode ??
+           (driveFlags != null || driveSeconds != null
+               ? TravelMode.car
+               : TravelMode.walking) {
     assert(names.length == path.length - 1);
     assert(driveFlags == null || driveFlags!.length == names.length);
     offsets = [metres(origin, path.first)];
@@ -115,8 +123,9 @@ class CampusRoute {
   // point is the college gate, even when a provider snaps to a road nearby.
   CampusRoute.transfer(CampusRoute first, CampusRoute second)
     : assert(first.destination == second.origin),
-      assert(first.driving != second.driving && !first.mixed && !second.mixed),
+      assert(!first.mixed && !second.mixed),
       _legs = (first, second),
+      mode = first.mode == TravelMode.walking ? second.mode : first.mode,
       origin = first.origin,
       destination = second.destination,
       driveFlags = null,
@@ -128,7 +137,7 @@ class CampusRoute {
       first.length,
       for (final distance in second.offsets) first.length + distance,
     ];
-    final change = first.driving
+    final change = second.mode == TravelMode.walking
         ? 'KAB / KZ gate · Continue on foot if authorised'
         : 'KAB / KZ gate · Continue by vehicle outside the gate';
     final next = second.steps.first;
@@ -152,19 +161,25 @@ class CampusRoute {
 
   final (CampusRoute, CampusRoute)? _legs;
   bool get mixed => _legs != null;
-  bool get endsOnFoot => !(_legs?.$2.driving ?? driving);
-  bool drivingAt(double progress) {
+  final TravelMode mode;
+  bool get endsOnFoot => (_legs?.$2.mode ?? mode) == TravelMode.walking;
+  TravelMode modeAt(double progress) {
     if (_legs case (final first, final second)) {
-      return progress < first.length ? first.driving : second.driving;
+      return progress < first.length ? first.mode : second.mode;
     }
-    return driving;
+    return mode;
   }
 
-  String get modeLabel => mixed
-      ? (endsOnFoot ? 'Drive + walk' : 'Walk + drive')
-      : driving
-      ? 'Drive'
-      : 'Walk';
+  bool drivingAt(double progress) => modeAt(progress).vehicle;
+
+  String get modeLabel {
+    if (_legs case (final first, final second)) {
+      if (first.mode != second.mode) {
+        return '${first.mode.action} + ${second.mode.action.toLowerCase()}';
+      }
+    }
+    return mode.action;
+  }
 
   final LatLng origin;
   final LatLng destination;
@@ -174,15 +189,22 @@ class CampusRoute {
   final List<int>? driveFlags;
   final double? driveSeconds;
   bool get online => driveSeconds != null;
-  bool get driving => mixed || online || driveFlags != null;
+  bool get driving => mode.vehicle;
   // Offline estimate, including the short dotted access links. No live traffic.
   int minutes(double distance) {
     if (_legs case (final first, final second)) {
       return first.minutes(math.max(0.0, distance - second.length)) +
           second.minutes(math.min(distance, second.length));
     }
-    if (online) return (driveSeconds! / 60 * distance / length).ceil();
-    return driving ? (distance / 500).ceil() : walkMinutes(distance);
+    if (online && mode != TravelMode.motorcycle) {
+      return (driveSeconds! / 60 * distance / length).ceil();
+    }
+    return switch (mode) {
+      TravelMode.motorcycle => (distance / 420).ceil(),
+      TravelMode.car => (distance / 500).ceil(),
+      TravelMode.bicycle => (distance / 200).ceil(),
+      _ => walkMinutes(distance),
+    };
   }
 
   String durationLabel(double distance) {
@@ -206,7 +228,9 @@ class CampusRoute {
     if (_legs case (final first, final second)) {
       for (final leg in [first, second]) {
         for (final line in leg.lines) {
-          final id = line.dotted
+          final id = first.mode == second.mode
+              ? '${identical(leg, first) ? "first" : "second"}-${line.id}'
+              : line.dotted
               ? '${leg.driving ? "drive" : "walk"}-${line.id}'
               : line.id;
           yield (id: id, points: line.points, dotted: line.dotted);

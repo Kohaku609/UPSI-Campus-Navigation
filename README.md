@@ -2,6 +2,10 @@
 
 Aplikasi Flutter untuk Android ini merangkumi enam paparan dalam Rajah 3.3 dan Rajah 3.4, bahagian 3.4.4 laporan FYP. Pada skrin pembukaan, pilih **KSAJS · Lama** atau **KSAS · Baru**, kemudian tekan **Explore campus**. KSAJS ialah pilihan asal setiap kali aplikasi bermula. Pada Home, pilih kampus lain untuk menukar direktori, peta dan carian.
 
+## Pilihan pengangkutan versi 0.4.8
+
+Dalam **Directions → Travel mode**, pilih Walking, Motorcycle, Bicycle atau Car. Automatic memilih berjalan kaki dalam kampus atau pemanduan antara kampus seperti versi terdahulu. Untuk lokasi yang disokong, Walking, Car dan Motorcycle menggunakan rangkaian jalan setempat. Bicycle dan perjalanan luar rangkaian memerlukan internet melalui OSRM (profil foot, bike atau car). Motorcycle menggunakan profil jalan kenderaan umum dan anggaran 420 m/min. Ikut sekatan motosikal dan papan tanda sebenar. Di kawasan kolej terkawal, pengguna perlu meneruskan perjalanan berjalan kaki jika dibenarkan masuk.
+
 ## Pembetulan versi 0.4.5
 
 - **My location**, **Nearby** dan **Directions** menggunakan masa asal bacaan GPS. Selepas 10 saat tanpa bacaan sah, aplikasi menandakan isyarat lemah. Bacaan baharu memulakan semula tempoh itu. Menekan zum membatalkan pemusatan GPS yang masih menunggu.
