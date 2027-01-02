@@ -1,0 +1,55 @@
+﻿1
+00:00:00,000 --> 00:00:10,000
+Selamat datang ke demonstrasi UPSI Campus Navigation, versi terkini. Aplikasi ini membantu pelajar, staf dan pelawat mencari lokasi di dua kampus UPSI.
+
+2
+00:00:10,000 --> 00:00:20,000
+Pilih kampus baharu atau kampus lama, kemudian tekan Log in / Register untuk meneruskan.
+
+3
+00:00:20,000 --> 00:00:30,000
+Pengguna boleh log masuk dengan Google atau akaun e-mel. Tetamu juga boleh meneroka kampus melalui Continue as Guest.
+
+4
+00:00:30,000 --> 00:00:40,000
+Halaman utama memaparkan pilihan kampus, peta, carian destinasi dan kemudahan berdekatan.
+
+5
+00:00:40,000 --> 00:00:50,000
+Pilih kampus lama dan cari Fakulti Komputeran dan Meta-Teknologi. Aplikasi memaparkan hasil carian mengikut nama bangunan.
+
+6
+00:00:50,000 --> 00:01:00,000
+Buka butiran lokasi untuk melihat maklumat fakulti, kedudukan pada peta dan anggaran perjalanan.
+
+7
+00:01:00,000 --> 00:01:10,000
+Tekan Directions untuk merancang laluan. Pilih mod berjalan kaki, motosikal, basikal atau kereta. Untuk contoh ini, gunakan kereta.
+
+8
+00:01:10,000 --> 00:01:20,000
+Pilih titik mula di kampus baharu, iaitu Blok 8 FPM. Pengguna juga boleh menggunakan lokasi semasa melalui GPS.
+
+9
+00:01:20,000 --> 00:01:30,000
+Aplikasi memaparkan laluan antara dua kampus bersama jarak dan anggaran masa perjalanan. Tekan Steps untuk menyemak arahan belokan.
+
+10
+00:01:30,000 --> 00:01:40,000
+Peta luar talian boleh digunakan bagi laluan kampus yang disokong. Ikuti papan tanda dan sekatan jalan sebenar.
+
+11
+00:01:40,000 --> 00:01:50,000
+Tekan Simulate Trip untuk melihat pergerakan penanda sepanjang laluan. Baki jarak dikemas kini semasa simulasi berjalan.
+
+12
+00:01:50,000 --> 00:02:00,000
+Pengguna boleh menjeda simulasi atau menamatkannya apabila selesai.
+
+13
+00:02:00,000 --> 00:02:14,000
+Pengguna berdaftar boleh meminta pautan reset kata laluan melalui e-mel. Maklum balas dan laporan boleh disampaikan kepada admin.
+
+14
+00:02:14,000 --> 00:02:24,000
+UPSI Campus Navigation menyatukan carian destinasi, panduan laluan dan dua kampus dalam satu aplikasi. Terima kasih.
